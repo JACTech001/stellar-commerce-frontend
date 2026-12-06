@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
 type PaymentStatus = "Paid" | "Pending" | "Expired" | "Failed";
 type Payment = { id: string; customer: string; email: string; amount: string; asset: string; status: PaymentStatus; date: string };
@@ -23,7 +24,15 @@ function Pill({ status }: { status: PaymentStatus }) {
 }
 
 export default function Home() {
-  const [active, setActive] = useState("Overview");
+  const router = useRouter();
+  const pathname = usePathname();
+  const routeSection = pathname.split("/").filter(Boolean)[1] || "overview";
+  const active = ({ overview: "Overview", "payment-links": "Payment links", transactions: "Transactions", developers: "Developers", settings: "Settings" } as Record<string, string>)[routeSection] || "Overview";
+  function navigate(label: string) {
+    const slug = ({ Overview: "overview", "Payment links": "payment-links", Transactions: "transactions", Developers: "developers", Settings: "settings" } as Record<string, string>)[label] || "overview";
+    router.push("/dashboard/" + slug);
+    setMobileNav(false);
+  }
   const [payments, setPayments] = useState(seed);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
@@ -56,7 +65,7 @@ export default function Home() {
     setPayments((current) => [item, ...current]);
     setForm({ title: "", email: "", amount: "", asset: "USDC" });
     setModal(false);
-    setActive("Payment links");
+    navigate("Payment links");
     notify("Preview record added locally. The live payment API is not connected yet.");
   }
 
@@ -74,7 +83,7 @@ export default function Home() {
       <div className="workspace-switcher"><div className="workspace-avatar">N</div><div className="workspace-copy"><strong>Northstar Commerce</strong><span>Merchant workspace</span></div><span className="switcher-chevron">⌄</span></div>
       <div className="nav-caption">WORKSPACE</div>
       <nav className="side-nav" aria-label="Workspace navigation">
-        {nav.map((item) => <button key={item.label} className={"side-link " + (active === item.label ? "active" : "")} onClick={() => { setActive(item.label); setMobileNav(false); }}>
+        {nav.map((item) => <button key={item.label} className={"side-link " + (active === item.label ? "active" : "")} onClick={() => navigate(item.label)}>
           <span className="side-icon">{item.icon}</span><span>{item.label}</span>{item.label === "Payment links" && <span className="nav-count">{payments.length}</span>}
         </button>)}
       </nav>
@@ -107,7 +116,7 @@ export default function Home() {
             <article className="metric-card"><div className="metric-top"><span>Payment success rate</span><b className="metric-icon violet">％</b></div><div className="metric-value">96<span>.8%</span></div><div className="metric-foot"><strong className="trend-up">↗ 2.1%</strong><span>vs. previous 30 days</span></div><div className="success-track"><i /></div></article>
           </section>
           <section className="dashboard-grid">
-            <div className="panel transactions-panel"><div className="panel-heading transactions-heading"><div><span className="eyebrow">PAYMENT ACTIVITY</span><h2>{active === "Transactions" ? "All transactions" : active === "Payment links" ? "Payment links" : "Recent payments"}</h2><p>Track payment requests and their latest status.</p></div><button className="subtle-button" onClick={() => { setActive("Transactions"); setFilter("All"); }}>View all <span>↗</span></button></div>
+            <div className="panel transactions-panel"><div className="panel-heading transactions-heading"><div><span className="eyebrow">PAYMENT ACTIVITY</span><h2>{active === "Transactions" ? "All transactions" : active === "Payment links" ? "Payment links" : "Recent payments"}</h2><p>Track payment requests and their latest status.</p></div><button className="subtle-button" onClick={() => { navigate("Transactions"); setFilter("All"); }}>View all <span>↗</span></button></div>
               <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search payments..." aria-label="Search payments" /></label><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter payments"><option>All</option><option>Paid</option><option>Pending</option><option>Expired</option><option>Failed</option></select></div>
               <div className="table-scroll"><table><thead><tr><th>PAYMENT / CUSTOMER</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th><th /></tr></thead><tbody>
                 {rows.length ? rows.map((p) => <tr key={p.id} className="payment-row" onClick={() => setSelectedPayment(p)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") setSelectedPayment(p); }}><td><div className="customer-cell"><span className="customer-avatar">{p.customer.slice(0, 1)}</span><span><strong>{p.customer}</strong><small>{p.id}</small></span></div></td><td><strong className="amount-cell">{p.amount} <small>{p.asset}</small></strong></td><td><Pill status={p.status} /></td><td className="date-cell">{p.date}</td><td><button className="row-more" onClick={(event) => { event.stopPropagation(); setSelectedPayment(p); }} aria-label={"View " + p.id}>···</button></td></tr>) : <tr><td colSpan={5} className="empty-state">No payments match your search.</td></tr>}
