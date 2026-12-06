@@ -111,3 +111,20 @@ td{border-top-color:#f1f5f9;color:#64748b}
  .mobile-close{border-color:#e2e8f0;background:#fff;color:#475569}
  .mobile-backdrop{background:rgba(15,23,42,.3)}
 }
+
+/* Developer surfaces retain the deep-void console treatment. */
+.alternate-panel:has(.developer-grid){
+ background:#0b0e14;border-color:#252d3a;color:#f8fafc;
+}
+.alternate-panel:has(.developer-grid) .eyebrow{color:#7c8aa0}
+.alternate-panel:has(.developer-grid) .panel-heading h2{color:#f8fafc}
+.alternate-panel:has(.developer-grid) .panel-heading p{color:#9aa7b8}
+.alternate-panel:has(.developer-grid) .developer-grid article{
+ background:#111827;border-color:#273244;
+}
+.alternate-panel:has(.developer-grid) .dev-icon{
+ background:rgba(79,70,229,.16);border-color:rgba(99,102,241,.3);color:#a5b4fc;
+}
+.alternate-panel:has(.developer-grid) .developer-grid h3{color:#f1f5f9}
+.alternate-panel:has(.developer-grid) .developer-grid p{color:#9aa7b8}
+.alternate-panel:has(.developer-grid) .developer-grid button{color:#67d8ef}
