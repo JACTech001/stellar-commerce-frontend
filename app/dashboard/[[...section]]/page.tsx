@@ -1,5 +1,5 @@
-import Dashboard from "../../page";
+import DashboardApp from "../DashboardApp";
 
 export default function DashboardRoute() {
-  return <Dashboard />;
+  return <DashboardApp />;
 }
