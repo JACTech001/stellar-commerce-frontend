@@ -1,2 +1,3 @@
-# stellar-commerce-frontend
-Frontend application for Stellar Commerce, providing customer payment experiences, merchant dashboards and Stellar wallet integration.
+# Stellar Commerce Frontend
+
+Next.js customer payment experiences and merchant dashboard for Stellar Commerce Infrastructure.
