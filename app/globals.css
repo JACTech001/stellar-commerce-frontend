@@ -128,3 +128,5 @@ td{border-top-color:#f1f5f9;color:#64748b}
 .alternate-panel:has(.developer-grid) .developer-grid h3{color:#f1f5f9}
 .alternate-panel:has(.developer-grid) .developer-grid p{color:#9aa7b8}
 .alternate-panel:has(.developer-grid) .developer-grid button{color:#67d8ef}
+
+.checkout-preview-link{display:inline-block;margin-top:11px;color:#4f46e5;font-size:11px;font-weight:650;text-decoration:none}.checkout-preview-link:hover{text-decoration:underline}
