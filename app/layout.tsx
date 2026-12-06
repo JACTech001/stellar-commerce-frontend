@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Stellar Commerce Infrastructure",
+  title: "Stellar Commerce | Merchant Payments",
   description:
-    "A developer-first foundation for payment links, transaction verification and programmable escrow on the Stellar network.",
+    "Merchant workspace for Stellar payment links, payment activity and transaction operations.",
   metadataBase: new URL("https://stellar-commerce-frontend-six.vercel.app"),
   openGraph: {
-    title: "Stellar Commerce Infrastructure",
+    title: "Stellar Commerce | Merchant Payments",
     description:
-      "Commerce payments, verification and programmable escrow — built on Stellar.",
+      "Manage payment requests and transaction activity on Stellar.",
     type: "website",
   },
 };
