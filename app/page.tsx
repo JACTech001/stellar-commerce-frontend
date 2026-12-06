@@ -30,6 +30,7 @@ export default function Home() {
   const [modal, setModal] = useState(false);
   const [toast, setToast] = useState("");
   const [mobileNav, setMobileNav] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [form, setForm] = useState({ title: "", email: "", amount: "", asset: "USDC" });
 
   function notify(message: string) {
@@ -109,7 +110,7 @@ export default function Home() {
             <div className="panel transactions-panel"><div className="panel-heading transactions-heading"><div><span className="eyebrow">PAYMENT ACTIVITY</span><h2>{active === "Transactions" ? "All transactions" : active === "Payment links" ? "Payment links" : "Recent payments"}</h2><p>Track payment requests and their latest status.</p></div><button className="subtle-button" onClick={() => { setActive("Transactions"); setFilter("All"); }}>View all <span>↗</span></button></div>
               <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search payments..." aria-label="Search payments" /></label><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter payments"><option>All</option><option>Paid</option><option>Pending</option><option>Expired</option><option>Failed</option></select></div>
               <div className="table-scroll"><table><thead><tr><th>PAYMENT / CUSTOMER</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th><th /></tr></thead><tbody>
-                {rows.length ? rows.map((p) => <tr key={p.id}><td><div className="customer-cell"><span className="customer-avatar">{p.customer.slice(0, 1)}</span><span><strong>{p.customer}</strong><small>{p.id}</small></span></div></td><td><strong className="amount-cell">{p.amount} <small>{p.asset}</small></strong></td><td><Pill status={p.status} /></td><td className="date-cell">{p.date}</td><td><button className="row-more" onClick={() => copy(p.id)} aria-label={"Copy " + p.id}>···</button></td></tr>) : <tr><td colSpan={5} className="empty-state">No payments match your search.</td></tr>}
+                {rows.length ? rows.map((p) => <tr key={p.id} className="payment-row" onClick={() => setSelectedPayment(p)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter") setSelectedPayment(p); }}><td><div className="customer-cell"><span className="customer-avatar">{p.customer.slice(0, 1)}</span><span><strong>{p.customer}</strong><small>{p.id}</small></span></div></td><td><strong className="amount-cell">{p.amount} <small>{p.asset}</small></strong></td><td><Pill status={p.status} /></td><td className="date-cell">{p.date}</td><td><button className="row-more" onClick={(event) => { event.stopPropagation(); setSelectedPayment(p); }} aria-label={"View " + p.id}>···</button></td></tr>) : <tr><td colSpan={5} className="empty-state">No payments match your search.</td></tr>}
               </tbody></table></div>
               <div className="table-footer"><span>Showing <strong>{rows.length}</strong> of {payments.length} preview records</span><button onClick={() => { setQuery(""); setFilter("All"); }}>Clear filters</button></div>
             </div>
@@ -123,6 +124,15 @@ export default function Home() {
       </div>
     </section>
 
+    {selectedPayment && <><button className="drawer-backdrop" onClick={() => setSelectedPayment(null)} aria-label="Close transaction details" /><aside className="transaction-drawer" role="dialog" aria-modal="true" aria-labelledby="transaction-title">
+      <div className="drawer-header"><div><span className="eyebrow">TRANSACTION DETAILS</span><h2 id="transaction-title">Payment activity</h2></div><button className="modal-close" onClick={() => setSelectedPayment(null)} aria-label="Close transaction details">×</button></div>
+      <div className="drawer-amount"><span>PAYMENT AMOUNT</span><strong>{selectedPayment.amount} <small>{selectedPayment.asset}</small></strong><Pill status={selectedPayment.status} /></div>
+      <div className="drawer-section"><span className="eyebrow">CUSTOMER</span><strong>{selectedPayment.customer}</strong><small>{selectedPayment.email}</small></div>
+      <div className="drawer-section"><span className="eyebrow">PAYMENT REFERENCE</span><div className="drawer-reference"><code>{selectedPayment.id}</code><button onClick={() => copy(selectedPayment.id)}>Copy</button></div></div>
+      <div className="drawer-section"><span className="eyebrow">PAYMENT LIFECYCLE</span><div className="lifecycle"><div className="lifecycle-step complete"><i>✓</i><span><strong>Payment request created</strong><small>{selectedPayment.date}</small></span></div><div className={"lifecycle-step " + (selectedPayment.status === "Paid" ? "complete" : "current")}><i>{selectedPayment.status === "Paid" ? "✓" : "·"}</i><span><strong>{selectedPayment.status === "Paid" ? "Payment confirmed" : "Awaiting payment"}</strong><small>{selectedPayment.status === "Paid" ? "Demo status · not independently verified" : "No on-chain confirmation recorded"}</small></span></div><div className="lifecycle-step"><i>3</i><span><strong>Merchant webhook</strong><small>Delivery integration not enabled</small></span></div></div></div>
+      <div className="drawer-warning"><strong>Preview transaction</strong><p>This is sample dashboard data. The status shown here is illustrative and is not proof of a Stellar ledger payment. Transaction hash and explorer details will appear after backend verification is implemented.</p></div>
+      <div className="drawer-actions"><button className="cancel-button" onClick={() => setSelectedPayment(null)}>Close</button></div>
+    </aside></>}
     {modal && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
       <div className="modal-top"><div><span className="eyebrow">NEW PAYMENT REQUEST</span><h2 id="create-title">Create payment link</h2><p>Set the amount and customer details for this request.</p></div><button className="modal-close" onClick={() => setModal(false)} aria-label="Close">×</button></div>
       <form onSubmit={submit}><label className="field-label">PAYMENT DESCRIPTION<input required maxLength={80} placeholder="e.g. Website development" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
