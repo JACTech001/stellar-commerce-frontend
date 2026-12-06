@@ -1,240 +1,137 @@
-const capabilities = [
-  {
-    number: "01",
-    title: "Payment links",
-    label: "IN DEVELOPMENT",
-    description: "A simple way for businesses to request Stellar payments through shareable checkout links.",
-    detail: "Create · Share · Receive",
-  },
-  {
-    number: "02",
-    title: "On-chain verification",
-    label: "DESIGNED",
-    description: "A backend-led verification layer that checks transaction details against the selected Stellar network.",
-    detail: "Inspect · Verify · Reconcile",
-  },
-  {
-    number: "03",
-    title: "Programmable escrow",
-    label: "CONTRACT FOUNDATION",
-    description: "Soroban smart-contract foundations for conditional fund holding and settlement workflows.",
-    detail: "Fund · Confirm · Release",
-  },
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+
+type PaymentStatus = "Paid" | "Pending" | "Expired" | "Failed";
+type Payment = { id: string; customer: string; email: string; amount: string; asset: string; status: PaymentStatus; date: string };
+
+const seed: Payment[] = [
+  { id: "pay_8f31a2", customer: "Northstar Studio", email: "accounts@northstar.studio", amount: "2,450.00", asset: "USDC", status: "Paid", date: "Today, 10:42 AM" },
+  { id: "pay_71c9d4", customer: "Aster Digital", email: "finance@aster.digital", amount: "840.00", asset: "USDC", status: "Pending", date: "Today, 09:18 AM" },
+  { id: "pay_62ab10", customer: "Morrow Goods", email: "hello@morrowgoods.co", amount: "1,200.00", asset: "USDC", status: "Paid", date: "Yesterday, 04:26 PM" },
+  { id: "pay_4dc883", customer: "Kite & Co.", email: "ops@kiteand.co", amount: "320.00", asset: "USDC", status: "Expired", date: "Yesterday, 11:05 AM" },
+  { id: "pay_39e712", customer: "Fieldwork Labs", email: "billing@fieldwork.dev", amount: "675.00", asset: "USDC", status: "Paid", date: "Dec 04, 02:13 PM" }
 ];
 
-type BackendStatus = {
-  status?: string;
-  service?: string;
-  network?: string;
-  timestamp?: string;
-};
+const nav = [{ label: "Overview", icon: "▦" }, { label: "Payment links", icon: "↗" }, { label: "Transactions", icon: "⇄" }, { label: "Developers", icon: "⌘" }, { label: "Settings", icon: "⚙" }];
 
-async function getBackendStatus(): Promise<BackendStatus | null> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-  if (!baseUrl) return null;
+function Brand() {
+  return <div className="brand"><span className="brand-symbol"><i /><i /><i /></span><span>STELLAR<span className="brand-accent">COMMERCE</span></span></div>;
+}
+function Pill({ status }: { status: PaymentStatus }) {
+  return <span className={"status-pill status-" + status.toLowerCase()}><i />{status}</span>;
+}
 
-  try {
-    const response = await fetch(`${baseUrl.replace(/\/$/, "")}/health`, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!response.ok) return null;
-    return (await response.json()) as BackendStatus;
-  } catch {
-    return null;
+export default function Home() {
+  const [active, setActive] = useState("Overview");
+  const [payments, setPayments] = useState(seed);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [modal, setModal] = useState(false);
+  const [toast, setToast] = useState("");
+  const [mobileNav, setMobileNav] = useState(false);
+  const [form, setForm] = useState({ title: "", email: "", amount: "", asset: "USDC" });
+
+  function notify(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast(""), 3500);
   }
-}
+  const rows = useMemo(() => payments.filter((p) =>
+    (p.customer + " " + p.email + " " + p.id).toLowerCase().includes(query.toLowerCase()) &&
+    (filter === "All" || p.status === filter)
+  ), [payments, query, filter]);
 
-function ArrowUpRight() {
-  return <span aria-hidden="true" className="arrow">↗</span>;
-}
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const item: Payment = {
+      id: "pay_" + Math.random().toString(16).slice(2, 8),
+      customer: form.title,
+      email: form.email || "No email supplied",
+      amount: Number(form.amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      asset: form.asset,
+      status: "Pending",
+      date: "Just now · Preview"
+    };
+    setPayments((current) => [item, ...current]);
+    setForm({ title: "", email: "", amount: "", asset: "USDC" });
+    setModal(false);
+    setActive("Payment links");
+    notify("Preview record added locally. The live payment API is not connected yet.");
+  }
 
-export default async function Home() {
-  const backend = await getBackendStatus();
-  const backendOnline = backend?.status === "ok";
+  async function copy(id: string) {
+    try { await navigator.clipboard.writeText(id); notify("Payment reference copied."); }
+    catch { notify("Clipboard access is unavailable in this browser."); }
+  }
 
-  return (
-    <main>
-      <div className="announcement">
-        <span className="announcement-pulse" />
-        <span>BUILDING THE NEXT LAYER OF COMMERCE ON STELLAR</span>
-        <a href="https://github.com/JACTech001/stellar-commerce-frontend">View the project <ArrowUpRight /></a>
+  const heading = active;
+  const paidCount = payments.filter((p) => p.status === "Paid").length;
+
+  return <main className="app-frame">
+    <aside className={"sidebar " + (mobileNav ? "sidebar-open" : "")}>
+      <div className="sidebar-top"><Brand /><button className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation">×</button></div>
+      <div className="workspace-switcher"><div className="workspace-avatar">N</div><div className="workspace-copy"><strong>Northstar Commerce</strong><span>Merchant workspace</span></div><span className="switcher-chevron">⌄</span></div>
+      <div className="nav-caption">WORKSPACE</div>
+      <nav className="side-nav" aria-label="Workspace navigation">
+        {nav.map((item) => <button key={item.label} className={"side-link " + (active === item.label ? "active" : "")} onClick={() => { setActive(item.label); setMobileNav(false); }}>
+          <span className="side-icon">{item.icon}</span><span>{item.label}</span>{item.label === "Payment links" && <span className="nav-count">{payments.length}</span>}
+        </button>)}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="network-card"><div className="network-heading"><i /> STELLAR TESTNET</div><p>Sandbox environment</p><span className="network-tag">TEST MODE</span></div>
+        <button className="profile-button" onClick={() => notify("Merchant profile settings are not connected yet.")}><span className="profile-avatar">AJ</span><span className="profile-info"><strong>Abel John</strong><small>Owner account</small></span><span className="profile-more">···</span></button>
       </div>
+    </aside>
+    {mobileNav && <button className="mobile-backdrop" onClick={() => setMobileNav(false)} aria-label="Close navigation overlay" />}
+    <section className="main-area">
+      <header className="topbar"><div className="topbar-left"><button className="mobile-menu" onClick={() => setMobileNav(true)} aria-label="Open navigation">☰</button><div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{heading}</strong></div></div>
+        <div className="topbar-actions"><span className="environment-pill"><i /> Testnet</span><button className="icon-button" onClick={() => notify("You are all caught up.")} aria-label="Notifications">♧<i /></button><button className="help-button" onClick={() => notify("Developer support will be available with the API launch.")}>Help center ↗</button></div>
+      </header>
+      <div className="content-wrap">
+        <div className="page-heading"><div><div className="eyebrow">DECEMBER 6, 2026 <span>·</span> TEST WORKSPACE</div><h1>{heading}</h1><p>Monitor payment activity and manage how customers pay your business.</p></div><button className="primary-button" onClick={() => setModal(true)}><span>＋</span> Create payment link</button></div>
+        <div className="preview-notice"><span className="notice-icon">i</span><p><strong>Workspace preview.</strong> This dashboard uses sample records. Payment creation, wallet connection and transaction verification are not connected to the live backend.</p><span className="preview-label">DEMO DATA</span></div>
 
-      <div className="site-shell">
-        <nav className="nav" aria-label="Main navigation">
-          <a className="brand" href="/" aria-label="Stellar Commerce home">
-            <span className="brand-mark"><span /><span /><span /></span>
-            <span className="brand-name">STELLAR<span>COMMERCE</span></span>
-          </a>
-          <div className="nav-links">
-            <a href="#platform">Platform</a>
-            <a href="#architecture">Architecture</a>
-            <a href="#status">Network status</a>
-          </div>
-          <a className="nav-cta" href="https://github.com/JACTech001">GitHub <ArrowUpRight /></a>
-        </nav>
-
-        <section className="hero">
-          <div className="hero-copy">
-            <div className="kicker"><span className="kicker-line" /> PAYMENT INFRASTRUCTURE FOR THE OPEN ECONOMY</div>
-            <h1>Commerce moves<br />at the <em>speed of Stellar.</em></h1>
-            <p className="hero-description">
-              A developer-first foundation for payment links, transaction verification
-              and programmable escrow — bringing practical commerce flows to the Stellar ecosystem.
-            </p>
-            <div className="hero-actions">
-              <a className="button button-primary" href="#platform">Explore the platform <ArrowUpRight /></a>
-              <a className="button button-quiet" href="https://developers.stellar.org/">Stellar documentation <ArrowUpRight /></a>
+        {active === "Developers" ? <section className="panel alternate-panel"><div className="panel-heading"><div><span className="eyebrow">INTEGRATION</span><h2>Build with Stellar Commerce</h2><p>Connect your application to payment infrastructure APIs.</p></div><span className="coming-badge">API IN DEVELOPMENT</span></div><div className="developer-grid">
+          {["API reference", "Quickstart", "Webhook events"].map((title, index) => <article key={title}><span className="dev-icon">{["⌘", "⚡", "⌁"][index]}</span><h3>{title}</h3><p>{["Explore payment-link, verification and webhook endpoints as they become available.", "Learn how to create a payment request and verify settlement server-side.", "Receive payment lifecycle events in your own application."][index]}</p><button onClick={() => notify(title + " is not published yet.")}>Explore ↗</button></article>)}
+        </div></section> : active === "Settings" ? <section className="panel alternate-panel"><div className="panel-heading"><div><span className="eyebrow">WORKSPACE CONFIGURATION</span><h2>Workspace settings</h2><p>Manage the payment environment and business details.</p></div></div>
+          <div className="settings-row"><div><strong>Network environment</strong><small>Network used for payment requests and transaction lookups.</small></div><span className="setting-value">Stellar Testnet　⌄</span></div>
+          <div className="settings-row"><div><strong>Default settlement asset</strong><small>Asset displayed as the default option at checkout.</small></div><span className="setting-value">USDC　⌄</span></div>
+          <div className="settings-row"><div><strong>Business profile</strong><small>Merchant name and contact information.</small></div><button onClick={() => notify("Business profile editing is not connected yet.")}>Edit profile ↗</button></div>
+          <p className="settings-footnote">These settings are illustrative and are not yet persisted to a merchant account.</p>
+        </section> : <>
+          <section className="metric-grid">
+            <article className="metric-card"><div className="metric-top"><span>Total volume</span><b className="metric-icon cyan">↗</b></div><div className="metric-value">$12,845<span>.00</span></div><div className="metric-foot"><strong className="trend-up">↗ 12.8%</strong><span>vs. previous 30 days</span></div><div className="metric-spark"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></article>
+            <article className="metric-card"><div className="metric-top"><span>Successful payments</span><b className="metric-icon green">✓</b></div><div className="metric-value">{paidCount + 124}<span> payments</span></div><div className="metric-foot"><strong className="trend-up">↗ 8.4%</strong><span>vs. previous 30 days</span></div><div className="metric-spark green-spark"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></article>
+            <article className="metric-card"><div className="metric-top"><span>Pending payments</span><b className="metric-icon amber">◷</b></div><div className="metric-value">{payments.filter((p) => p.status === "Pending").length + 3}<span> awaiting</span></div><div className="metric-foot"><strong className="metric-neutral">Needs attention</strong><span>Open requests</span></div><div className="metric-bottom-line"><i /></div></article>
+            <article className="metric-card"><div className="metric-top"><span>Payment success rate</span><b className="metric-icon violet">％</b></div><div className="metric-value">96<span>.8%</span></div><div className="metric-foot"><strong className="trend-up">↗ 2.1%</strong><span>vs. previous 30 days</span></div><div className="success-track"><i /></div></article>
+          </section>
+          <section className="dashboard-grid">
+            <div className="panel transactions-panel"><div className="panel-heading transactions-heading"><div><span className="eyebrow">PAYMENT ACTIVITY</span><h2>{active === "Transactions" ? "All transactions" : active === "Payment links" ? "Payment links" : "Recent payments"}</h2><p>Track payment requests and their latest status.</p></div><button className="subtle-button" onClick={() => { setActive("Transactions"); setFilter("All"); }}>View all <span>↗</span></button></div>
+              <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search payments..." aria-label="Search payments" /></label><select value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter payments"><option>All</option><option>Paid</option><option>Pending</option><option>Expired</option><option>Failed</option></select></div>
+              <div className="table-scroll"><table><thead><tr><th>PAYMENT / CUSTOMER</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th><th /></tr></thead><tbody>
+                {rows.length ? rows.map((p) => <tr key={p.id}><td><div className="customer-cell"><span className="customer-avatar">{p.customer.slice(0, 1)}</span><span><strong>{p.customer}</strong><small>{p.id}</small></span></div></td><td><strong className="amount-cell">{p.amount} <small>{p.asset}</small></strong></td><td><Pill status={p.status} /></td><td className="date-cell">{p.date}</td><td><button className="row-more" onClick={() => copy(p.id)} aria-label={"Copy " + p.id}>···</button></td></tr>) : <tr><td colSpan={5} className="empty-state">No payments match your search.</td></tr>}
+              </tbody></table></div>
+              <div className="table-footer"><span>Showing <strong>{rows.length}</strong> of {payments.length} preview records</span><button onClick={() => { setQuery(""); setFilter("All"); }}>Clear filters</button></div>
             </div>
-            <div className="hero-meta">
-              <span className="meta-check">✓</span>
-              <span>OPEN DEVELOPMENT</span><i />
-              <span>STELLAR TESTNET</span><i />
-              <span>BUILT IN PUBLIC</span>
-            </div>
-          </div>
-
-          <div className="visual-wrap" aria-label="Illustration of the Stellar Commerce payment infrastructure">
-            <div className="visual-orbit orbit-one" />
-            <div className="visual-orbit orbit-two" />
-            <div className="visual-glow" />
-            <div className="visual-core">
-              <div className="core-symbol"><span /><span /><span /></div>
-              <div className="core-name">STELLAR<span>COMMERCE</span></div>
-              <div className="core-caption">COMMERCE INFRASTRUCTURE</div>
-            </div>
-            <div className="float-card float-top">
-              <span className="float-icon icon-link">↗</span>
-              <span><b>Payment links</b><small>Simple payment requests</small></span>
-              <span className="float-state">01</span>
-            </div>
-            <div className="float-card float-right">
-              <span className="float-icon icon-verify">✓</span>
-              <span><b>Verification</b><small>Network-aware checks</small></span>
-              <span className="float-state">02</span>
-            </div>
-            <div className="float-card float-bottom">
-              <span className="float-icon icon-escrow">◇</span>
-              <span><b>Programmable escrow</b><small>Soroban contract layer</small></span>
-              <span className="float-state">03</span>
-            </div>
-            <div className="visual-label">ONE FOUNDATION. CONNECTED COMMERCE.</div>
-          </div>
-        </section>
-
-        <section className="trust-strip" aria-label="Technology stack">
-          <span className="trust-label">THE STACK</span>
-          <div className="stack-item"><b className="stack-stellar">✳</b> STELLAR</div>
-          <div className="stack-item"><b className="stack-soroban">◇</b> SOROBAN</div>
-          <div className="stack-item"><b className="stack-ts">TS</b> TYPESCRIPT</div>
-          <div className="stack-item"><b className="stack-db">▤</b> POSTGRESQL</div>
-          <div className="stack-item"><b className="stack-cloud">⌁</b> CLOUD INFRASTRUCTURE</div>
-        </section>
-
-        <section className="platform-section section" id="platform">
-          <div className="section-topline">
-            <span className="section-index">01 / THE PLATFORM</span>
-            <span className="section-note">A modular foundation for real-world payment flows.</span>
-          </div>
-          <div className="section-heading">
-            <h2>From payment intent<br />to <em>verified settlement.</em></h2>
-            <p>Build on a clear, composable foundation. Each layer has a defined role, from the customer-facing experience to the network-level source of truth.</p>
-          </div>
-          <div className="capability-grid">
-            {capabilities.map((item) => (
-              <article className="capability-card" key={item.number}>
-                <div className="card-top"><span>{item.number}</span><span className="card-label">{item.label}</span></div>
-                <div className="capability-icon" aria-hidden="true">
-                  {item.number === "01" ? "↗" : item.number === "02" ? "✓" : "◇"}
-                </div>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-                <div className="card-detail">{item.detail}<span>→</span></div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="architecture-section section" id="architecture">
-          <div className="section-topline">
-            <span className="section-index">02 / SYSTEM ARCHITECTURE</span>
-            <span className="section-note">Separation of concerns. Verifiable by design.</span>
-          </div>
-          <div className="architecture-panel">
-            <div className="architecture-copy">
-              <span className="eyebrow">BUILT AS CONNECTED LAYERS</span>
-              <h2>One flow.<br /><em>Clear responsibilities.</em></h2>
-              <p>The frontend handles the experience. The backend coordinates requests and independently verifies network activity. Soroban provides the programmable contract layer for escrow.</p>
-              <a className="text-link" href="https://github.com/JACTech001/stellar-commerce-backend">Explore backend repository <ArrowUpRight /></a>
-            </div>
-            <div className="architecture-flow">
-              <div className="flow-node">
-                <span className="flow-node-icon">⌘</span>
-                <span><b>Commerce interface</b><small>Next.js · Vercel</small></span>
-                <span className="node-number">01</span>
-              </div>
-              <div className="flow-connector"><span>API REQUEST</span><i /></div>
-              <div className="flow-node active-node">
-                <span className="flow-node-icon">⌁</span>
-                <span><b>Application services</b><small>NestJS · Render · PostgreSQL</small></span>
-                <span className="node-number">02</span>
-              </div>
-              <div className="flow-branches">
-                <div className="branch-line" />
-                <div className="flow-branch">
-                  <span className="flow-node-icon">✳</span>
-                  <span><b>Stellar network</b><small>Transaction verification</small></span>
-                </div>
-                <div className="flow-branch">
-                  <span className="flow-node-icon">◇</span>
-                  <span><b>Soroban contracts</b><small>Programmable escrow</small></span>
-                </div>
-              </div>
-              <div className="flow-caption"><span className="live-dot" /> NETWORK INTEGRATION IS UNDER ACTIVE DEVELOPMENT</div>
-            </div>
-          </div>
-        </section>
-
-        <section className="status-section section" id="status">
-          <div className="section-topline">
-            <span className="section-index">03 / DEVELOPMENT STATUS</span>
-            <span className="section-note">Transparent progress, from foundation to production.</span>
-          </div>
-          <div className="status-panel">
-            <div className="status-intro">
-              <span className="eyebrow">LIVE SERVICE CHECK</span>
-              <h2>Infrastructure<br />you can <em>inspect.</em></h2>
-              <p>This page checks the backend health endpoint at request time. It does not represent payment processing or transaction verification status.</p>
-            </div>
-            <div className="status-readout">
-              <div className="readout-head"><span>BACKEND API</span><span className={backendOnline ? "readout-pill is-online" : "readout-pill"}><i />{backendOnline ? "RESPONDING" : "NOT REACHABLE"}</span></div>
-              <div className="readout-value">{backendOnline ? "Operational" : "Awaiting response"}</div>
-              <div className="readout-meta"><span>Service</span><b>{backend?.service ?? "Stellar Commerce API"}</b></div>
-              <div className="readout-meta"><span>Network</span><b>{backend?.network ?? "Stellar Testnet (target)"}</b></div>
-              <div className="readout-meta"><span>Health route</span><b>/api/v1/health</b></div>
-              <a className="readout-link" href="https://stellar-commerce-backend.onrender.com/api/v1/health" target="_blank" rel="noreferrer">Open health endpoint <ArrowUpRight /></a>
-            </div>
-          </div>
-          <div className="milestone-row">
-            <div><span className="milestone-dot done" /><b>Project foundations</b><small>Repositories and deployment foundations</small></div>
-            <div><span className="milestone-dot progress" /><b>Core integrations</b><small>Database and network services</small></div>
-            <div><span className="milestone-dot planned" /><b>Payment workflows</b><small>Implementation and verification</small></div>
-          </div>
-        </section>
-
-        <section className="closing-cta">
-          <div><span className="eyebrow">OPEN SOURCE · BUILT IN PUBLIC</span><h2>Build the future<br />of <em>commerce.</em></h2></div>
-          <div className="closing-copy"><p>Explore the code, follow development, and help shape a more connected commerce experience on Stellar.</p><a className="button button-primary" href="https://github.com/JACTech001/stellar-commerce-frontend">Explore on GitHub <ArrowUpRight /></a></div>
-        </section>
-
-        <footer className="footer">
-          <a className="brand footer-brand" href="/"><span className="brand-mark"><span /><span /><span /></span><span className="brand-name">STELLAR<span>COMMERCE</span></span></a>
-          <span>STELLAR COMMERCE INFRASTRUCTURE</span>
-          <div><a href="https://github.com/JACTech001/stellar-commerce-frontend">Frontend</a><a href="https://github.com/JACTech001/stellar-commerce-backend">Backend</a><a href="https://github.com/JACTech001/stellar-commerce-contracts">Contracts</a></div>
-          <span className="footer-year">© 2026 · DEVELOPMENT PREVIEW</span>
-        </footer>
+            <aside className="right-column">
+              <div className="panel quick-panel"><div className="panel-heading"><div><span className="eyebrow">QUICK ACTION</span><h2>Collect a payment</h2></div><span className="quick-icon">↗</span></div><p>Create a shareable payment request for a customer. They can pay from a Stellar-compatible wallet.</p><button className="wide-primary" onClick={() => setModal(true)}>Create payment link <span>→</span></button><div className="quick-meta"><span>SUPPORTED ASSET</span><strong>USDC · TESTNET</strong></div></div>
+              <div className="panel network-panel"><div className="panel-heading"><div><span className="eyebrow">NETWORK</span><h2>Stellar Testnet</h2></div><span className="network-live"><i /> Sandbox</span></div><div className="network-detail"><span>Network status</span><strong><i /> Not connected</strong></div><div className="network-detail"><span>Payment verification</span><strong className="text-pending">Not enabled</strong></div><div className="network-detail"><span>Escrow contracts</span><strong className="text-pending">In development</strong></div><div className="network-note">Live network data will appear here after backend integration.</div></div>
+            </aside>
+          </section>
+        </>}
+        <footer className="app-footer"><span>© 2026 STELLAR COMMERCE</span><span>PAYMENTS BUILT ON STELLAR <i>✳</i></span><span>Infrastructure preview · Testnet</span></footer>
       </div>
-    </main>
-  );
+    </section>
+
+    {modal && <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setModal(false); }}><section className="create-modal" role="dialog" aria-modal="true" aria-labelledby="create-title">
+      <div className="modal-top"><div><span className="eyebrow">NEW PAYMENT REQUEST</span><h2 id="create-title">Create payment link</h2><p>Set the amount and customer details for this request.</p></div><button className="modal-close" onClick={() => setModal(false)} aria-label="Close">×</button></div>
+      <form onSubmit={submit}><label className="field-label">PAYMENT DESCRIPTION<input required maxLength={80} placeholder="e.g. Website development" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label>
+        <label className="field-label">CUSTOMER EMAIL <span>OPTIONAL</span><input type="email" placeholder="customer@company.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+        <div className="form-row"><label className="field-label">AMOUNT<input required type="number" min="0.0000001" step="any" placeholder="0.00" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></label><label className="field-label">ASSET<select value={form.asset} onChange={(e) => setForm({ ...form, asset: e.target.value })}><option>USDC</option><option>XLM</option></select></label></div>
+        <div className="modal-disclaimer"><span>ⓘ</span><p>This adds a local preview record only. No payment link is published and no Stellar transaction is initiated.</p></div>
+        <div className="modal-actions"><button type="button" className="cancel-button" onClick={() => setModal(false)}>Cancel</button><button type="submit" className="primary-button">Create preview link <span>→</span></button></div>
+      </form>
+    </section></div>}
+    {toast && <div className="toast" role="status"><span>✓</span>{toast}</div>}
+  </main>;
 }
