@@ -286,3 +286,49 @@ tbody tr{transition:background .15s ease}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Mobile navigation: render the sidebar as an off-canvas drawer, not page content. */
+@media(max-width:700px){
+  .app-frame{position:relative;overflow-x:hidden}
+  .sidebar{
+    position:fixed!important;
+    inset:0 auto 0 0!important;
+    width:min(300px,86vw)!important;
+    max-width:86vw;
+    height:100dvh!important;
+    min-height:100dvh;
+    overflow-y:auto;
+    z-index:100!important;
+    display:flex;
+    flex-direction:column;
+    transform:translateX(-105%);
+    visibility:hidden;
+    transition:transform .22s ease,visibility .22s ease;
+    box-shadow:16px 0 48px rgba(15,23,42,.16)!important;
+  }
+  .sidebar.sidebar-open{
+    transform:translateX(0);
+    visibility:visible;
+  }
+  .sidebar-top{position:sticky;top:0;background:#fff;z-index:2}
+  .mobile-close{display:grid!important;place-items:center;min-width:36px;min-height:36px}
+  .side-nav{display:flex;flex-direction:column;gap:4px;padding:8px 14px}
+  .side-link{width:100%;justify-content:flex-start;min-height:44px;padding:0 12px}
+  .sidebar-bottom{margin-top:auto;padding:14px}
+  .mobile-backdrop{
+    position:fixed!important;
+    inset:0!important;
+    display:block!important;
+    z-index:90!important;
+    border:0;
+    width:100%;
+    height:100dvh;
+    background:rgba(15,23,42,.42)!important;
+    backdrop-filter:blur(2px);
+  }
+  .main-area{min-width:0;width:100%}
+}
+@media(min-width:701px){
+  .mobile-menu,.mobile-close,.mobile-backdrop{display:none!important}
+}
