@@ -24,10 +24,8 @@ export function EscrowWorkspace() {
           <p>Escrow is a separate contract-governed flow alongside direct payments. The interface describes the intended lifecycle; contract funding and execution are not enabled in this preview.</p>
           <div className="escrow-feature-meta"><span>NETWORK <b>Stellar · Soroban</b></span><span>CONTRACT <b>Not deployed</b></span></div>
         </div>
-        <div className="escrow-vault" aria-label="Conceptual escrow vault visualization">
-          <div className="vault-orbit orbit-one" /><div className="vault-orbit orbit-two" />
+        <div className="escrow-vault" aria-label="Escrow contract overview">
           <div className="vault-core"><span>SC</span><b>ESCROW</b><small>CONTRACT CONTROL</small></div>
-          <i className="vault-signal signal-one" /><i className="vault-signal signal-two" /><i className="vault-signal signal-three" />
         </div>
       </div>
       <div className="escrow-flow">
