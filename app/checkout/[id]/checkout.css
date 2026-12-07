@@ -39,3 +39,41 @@
 .checkout-security{border-top:1px solid #f1f5f9;padding-top:14px;text-align:center;color:#64748b;font-size:9px}.checkout-security span{color:#4f46e5;margin-right:4px}
 .checkout-footer{max-width:1120px;margin:26px auto 0;display:flex;justify-content:space-between;color:#94a3b8;font-size:9px;letter-spacing:.08em}.checkout-footer a{color:#64748b;text-decoration:none;letter-spacing:0}.checkout-footer a span{color:#4f46e5}
 @media(max-width:520px){.checkout-shell{padding:0 14px 25px}.checkout-header{height:64px}.checkout-card{margin-top:24px;padding:20px 17px}.checkout-total h1{font-size:32px}.checkout-footer{font-size:8px}}
+
+
+/* Hosted checkout — Stellar Commerce charcoal, silver and yellow identity */
+.checkout-shell{background:#2b2d31;color:#d9dadc}
+.checkout-header{border-bottom-color:#55585e}
+.checkout-brand{color:#d9dadc}
+.checkout-brand>span:last-child span,.checkout-brand-mark{color:#ffc93c}
+.checkout-brand-mark{border-color:#ffc93c;background:#202226}
+.checkout-network{color:#ffc93c;background:#202226;border-color:#ffc93c}
+.checkout-network i,.checkout-expiry i{background:#ffc93c}
+.checkout-card{background:#202226;border-color:#55585e;box-shadow:0 18px 55px rgba(0,0,0,.2)}
+.checkout-merchant{border-bottom-color:#55585e}
+.merchant-mark{background:#2b2d31;color:#ffc93c}
+.checkout-merchant strong,.checkout-total h1,.destination-heading strong,.destination-placeholder strong,.asset-copy strong{color:#d9dadc}
+.checkout-merchant>div span,.checkout-total p,.destination-heading span,.destination-placeholder p,.asset-copy small,.checkout-lock,.checkout-security{color:#b6b8bc}
+.checkout-lock{border-color:#55585e}
+.checkout-kicker,.checkout-section-label,.reference-row>span{color:#b6b8bc}
+.checkout-total h1 small{color:#b6b8bc}
+.checkout-expiry{background:#2b2d31;border-color:#ffc93c}
+.checkout-expiry span,.checkout-expiry strong{color:#ffc93c}
+.asset-option{border-color:#55585e;background:#2b2d31}
+.asset-option.selected{border-color:#ffc93c;background:#34363a;box-shadow:0 0 0 2px rgba(255,201,60,.12)}
+.usdc-logo,.xlm-logo{background:#202226;color:#ffc93c}
+.asset-radio{border-color:#8e9298}
+.selected .asset-radio{background:#ffc93c;border-color:#ffc93c;color:#2b2d31}
+.checkout-destination{border-color:#55585e;background:#2b2d31}
+.destination-placeholder{border-bottom-color:#55585e}
+.qr-placeholder{border-color:#8e9298;background:repeating-linear-gradient(45deg,#202226,#202226 5px,#2b2d31 5px,#2b2d31 10px)}
+.qr-placeholder span{background:#202226;color:#ffc93c}
+.reference-row code{color:#d9dadc}
+.reference-row button,.checkout-footer a span{color:#ffc93c}
+.checkout-pay-button{background:#ffc93c;color:#2b2d31;opacity:.45}
+.checkout-disabled-note{color:#8e9298}
+.checkout-security{border-top-color:#55585e}
+.checkout-security span{color:#ffc93c}
+.checkout-footer{color:#8e9298}
+.checkout-footer a{color:#b6b8bc}
+@media(prefers-reduced-motion:reduce){.checkout-card{scroll-behavior:auto}}
