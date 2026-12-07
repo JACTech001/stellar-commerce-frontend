@@ -999,3 +999,54 @@ th,td,.customer-cell strong,.customer-cell small,.amount-cell,.amount-cell small
  .link-row-actions{gap:5px}
  .link-row-actions button{padding:6px}
 }
+
+
+/* Desktop sidebar: icon-only control with a smooth slide in/out. */
+.desktop-sidebar-toggle {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:36px;height:36px;flex:0 0 36px;
+  border:1px solid #D9DADC;border-radius:8px;
+  background:#202226;color:#D9DADC;cursor:pointer;
+  transition:background-color .18s ease,color .18s ease,border-color .18s ease;
+}
+.desktop-sidebar-toggle svg,.mobile-menu svg,.mobile-close svg {
+  width:19px;height:19px;fill:none;stroke:currentColor;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.desktop-sidebar-toggle:hover {
+  background:#FFC93C;color:#202226;border-color:#FFC93C;
+}
+@media (min-width:701px) {
+  .app-frame {
+    display:grid!important;
+    grid-template-columns:260px minmax(0,1fr)!important;
+    transition:grid-template-columns .26s ease;
+    overflow-x:clip;
+  }
+  .app-frame .sidebar {
+    width:260px;min-width:0;overflow:hidden;
+    transform:translateX(0);opacity:1;visibility:visible;
+    transition:transform .26s ease,opacity .18s ease,visibility .26s ease;
+  }
+  .app-frame.desktop-sidebar-collapsed {
+    grid-template-columns:0 minmax(0,1fr)!important;
+  }
+  .app-frame.desktop-sidebar-collapsed .sidebar {
+    transform:translateX(-100%);opacity:0;visibility:hidden;
+    pointer-events:none;
+  }
+  .desktop-sidebar-toggle { display:inline-flex!important; }
+  .mobile-menu,.mobile-close { display:none!important; }
+}
+@media (max-width:700px) {
+  .desktop-sidebar-toggle { display:none!important; }
+  .mobile-menu {
+    display:inline-flex!important;align-items:center;justify-content:center;
+    width:36px;height:36px;flex:0 0 36px;
+  }
+  .mobile-menu svg,.mobile-close svg { width:19px;height:19px; }
+  .mobile-close { align-items:center;justify-content:center; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .app-frame,.app-frame .sidebar,.desktop-sidebar-toggle { transition:none!important; }
+}
