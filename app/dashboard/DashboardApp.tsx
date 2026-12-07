@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import InfrastructureScene from "./InfrastructureScene";
 
 type PaymentStatus = "Paid" | "Pending" | "Expired" | "Failed";
 type Payment = { id: string; customer: string; email: string; amount: string; asset: string; status: PaymentStatus; date: string };
@@ -168,6 +169,8 @@ export default function DashboardApp() {
       </header>
       <div className="content-wrap">
         <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : "Review payment activity and transaction records."}</p><span className="sample-note">Illustrative sample data · Not live transactions</span></div></div>
+
+        {active === "Overview" && <InfrastructureScene />}
 
         {active === "Payment links" ? <PaymentLinksPanel /> : active === "Transactions" ? <section className="section-stack">
           <div className="section-intro"><div><span className="eyebrow">PAYMENT LEDGER</span><h2>Transaction history</h2><p>A sample view of payment activity and transaction records.</p></div><span className="plain-count">{payments.length} sample records</span></div>
