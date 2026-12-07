@@ -22,6 +22,8 @@ const nav = [
 ];
 const paidPayments = payments.filter((payment) => payment.status === "Paid");
 const totalVolume = paidPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+const resolvedPayments = payments.filter((payment) => payment.status === "Paid" || payment.status === "Failed");
+const paymentSuccessRate = resolvedPayments.length ? Math.round((paidPayments.length / resolvedPayments.length) * 100) : null;
 const formatAmount = (amount: number) => amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function Brand() {
@@ -29,6 +31,100 @@ function Brand() {
 }
 function Pill({ status }: { status: PaymentStatus }) {
   return <span className={"status-pill status-" + status.toLowerCase()}><i />{status}</span>;
+}
+
+
+type LinkRecord = { id: string; customer: string; email: string; description: string; amount: string; asset: string; status: PaymentStatus; date: string; url: string; expires: string };
+function PaymentLinksPanel() {
+  const [links, setLinks] = useState<LinkRecord[]>(payments.map((p) => ({
+    id: p.id, customer: p.customer, email: p.email, description: p.customer + " payment",
+    amount: p.amount, asset: p.asset, status: p.status, date: p.date,
+    url: "/checkout/" + p.id,
+    expires: "No expiry set",
+  })));
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("All");
+  const [creating, setCreating] = useState(false);
+  const [selected, setSelected] = useState<LinkRecord | null>(null);
+  const [copied, setCopied] = useState("");
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({ amount: "", asset: "USDC", customer: "", email: "", description: "", expiry: "" });
+  const visible = links.filter((link) =>
+    (link.customer + " " + link.email + " " + link.id + " " + link.description).toLowerCase().includes(search.toLowerCase()) &&
+    (status === "All" || link.status === status)
+  );
+  async function copyLink(link: LinkRecord) {
+    try { await navigator.clipboard.writeText(link.url); setCopied(link.id); window.setTimeout(() => setCopied(""), 1800); }
+    catch { setError("Clipboard access is unavailable in this browser."); }
+  }
+  function createLink(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const amount = form.amount.trim();
+    if (!/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(amount) || Number(amount) <= 0) {
+      setError("Enter an amount greater than zero with up to 7 decimal places."); return;
+    }
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      setError("Enter a valid customer email address."); return;
+    }
+    const id = "SC-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const url = window.location.origin + "/checkout/" + id;
+    const record: LinkRecord = {
+      id, customer: form.customer.trim() || "Customer not specified", email: form.email.trim(),
+      description: form.description.trim() || "Payment request", amount, asset: form.asset,
+      status: "Pending", date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
+      url, expires: form.expiry ? new Date(form.expiry).toLocaleString() : "No expiry set",
+    };
+    setLinks((current) => [record, ...current]); setCreating(false); setSelected(record);
+    setForm({ amount: "", asset: "USDC", customer: "", email: "", description: "", expiry: "" }); setError("");
+  }
+  return <section className="section-stack payment-links-workspace">
+    <div className="section-intro"><div><span className="eyebrow">LINK MANAGEMENT</span><h2>Your payment links</h2><p>Create and share payment requests with customers.</p></div>
+      <div className="section-actions"><span className="plain-count">{links.length} sample links</span><button className="primary-button create-link-button" onClick={() => { setCreating(true); setError(""); }}>＋ Create payment link</button></div>
+    </div>
+    <div className="link-summary-grid">
+      <div className="link-summary"><span>All links</span><strong>{links.length}</strong></div>
+      <div className="link-summary"><span>Pending</span><strong>{links.filter((l) => l.status === "Pending").length}</strong></div>
+      <div className="link-summary"><span>Paid</span><strong>{links.filter((l) => l.status === "Paid").length}</strong></div>
+    </div>
+    <div className="panel section-table-panel">
+      <div className="panel-heading"><div><span className="eyebrow">PAYMENT REQUESTS</span><h2>All payment links</h2></div></div>
+      <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search links, customers or references..." aria-label="Search payment links" /></label>
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter payment links"><option>All</option><option>Paid</option><option>Pending</option><option>Expired</option><option>Failed</option></select>
+      </div>
+      <div className="table-scroll"><table><thead><tr><th>PAYMENT / CUSTOMER</th><th>AMOUNT</th><th>STATUS</th><th>CREATED</th><th>ACTIONS</th></tr></thead>
+        <tbody>{visible.length ? visible.map((link) => <tr key={link.id} className="payment-row">
+          <td><div className="customer-cell"><span className="customer-avatar">{link.customer.slice(0,1)}</span><span><strong>{link.description}</strong><small>{link.customer} · {link.id}</small></span></div></td>
+          <td><strong className="amount-cell">{link.amount} <small>{link.asset}</small></strong></td><td><Pill status={link.status} /></td><td className="date-cell">{link.date}</td>
+          <td><div className="link-row-actions"><button onClick={() => setSelected(link)}>Details</button><button onClick={() => copyLink(link)}>{copied === link.id ? "Copied" : "Copy link"}</button></div></td>
+        </tr>) : <tr><td colSpan={5} className="empty-state">No matching payment links.</td></tr>}</tbody></table></div>
+      <div className="table-footer"><span>Showing <strong>{visible.length}</strong> of {links.length} sample links</span><button onClick={() => { setSearch(""); setStatus("All"); }}>Clear filters</button></div>
+    </div>
+    <p className="link-preview-disclaimer">Preview mode: links created here are stored only in this browser session. They are not saved to the merchant account and cannot collect or verify a real payment.</p>
+    {creating && <div className="link-modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setCreating(false); }}>
+      <section className="link-modal" role="dialog" aria-modal="true" aria-labelledby="create-link-title">
+        <div className="link-modal-heading"><div><span className="eyebrow">NEW PAYMENT REQUEST</span><h2 id="create-link-title">Create payment link</h2><p>Set the amount and details your customer will see.</p></div><button className="link-modal-close" onClick={() => setCreating(false)} aria-label="Close">×</button></div>
+        <form onSubmit={createLink}>
+          <label className="link-field"><span>Amount <b>*</b></span><div className="amount-input-wrap"><input autoFocus required inputMode="decimal" placeholder="0.00" value={form.amount} onChange={(e) => setForm({...form, amount:e.target.value})}/><select value={form.asset} onChange={(e) => setForm({...form, asset:e.target.value})}><option>USDC</option><option>XLM</option></select></div></label>
+          <label className="link-field"><span>Payment description <b>*</b></span><input required maxLength={120} placeholder="e.g. Website development invoice" value={form.description} onChange={(e) => setForm({...form, description:e.target.value})}/></label>
+          <div className="link-form-row"><label className="link-field"><span>Customer name</span><input maxLength={80} placeholder="Customer or business" value={form.customer} onChange={(e) => setForm({...form, customer:e.target.value})}/></label>
+            <label className="link-field"><span>Customer email</span><input type="email" maxLength={160} placeholder="name@company.com" value={form.email} onChange={(e) => setForm({...form, email:e.target.value})}/></label></div>
+          <label className="link-field"><span>Expiry date and time <small>Optional</small></span><input type="datetime-local" min={new Date(Date.now()+60000).toISOString().slice(0,16)} value={form.expiry} onChange={(e) => setForm({...form, expiry:e.target.value})}/></label>
+          {error && <p className="link-form-error" role="alert">{error}</p>}
+          <div className="link-modal-actions"><button type="button" className="cancel-button" onClick={() => setCreating(false)}>Cancel</button><button type="submit" className="primary-button">Generate payment link <span>→</span></button></div>
+        </form>
+      </section>
+    </div>}
+    {selected && <div className="link-modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSelected(null); }}>
+      <section className="link-modal link-details-modal" role="dialog" aria-modal="true" aria-labelledby="link-details-title">
+        <div className="link-modal-heading"><div><span className="eyebrow">PAYMENT LINK DETAILS</span><h2 id="link-details-title">{selected.description}</h2><p>{selected.id} · {selected.date}</p></div><button className="link-modal-close" onClick={() => setSelected(null)} aria-label="Close">×</button></div>
+        <div className="link-detail-amount">{selected.amount} <small>{selected.asset}</small><Pill status={selected.status}/></div>
+        <div className="link-detail-grid"><div><span>Customer</span><strong>{selected.customer}</strong></div><div><span>Email</span><strong>{selected.email || "Not provided"}</strong></div><div><span>Expires</span><strong>{selected.expires}</strong></div></div>
+        <label className="link-field"><span>Hosted payment URL</span><input readOnly value={selected.url} onFocus={(e) => e.currentTarget.select()}/></label>
+        <div className="link-modal-actions"><button className="cancel-button" onClick={() => setSelected(null)}>Close</button><button className="primary-button" onClick={() => copyLink(selected)}>{copied === selected.id ? "Copied" : "Copy payment link"} <span>↗</span></button></div>
+        <p className="link-preview-disclaimer">This is a local preview link. The hosted checkout is still a static preview and is not connected to payment creation or settlement.</p>
+      </section>
+    </div>}
+  </section>;
 }
 
 export default function DashboardApp() {
@@ -72,20 +168,20 @@ export default function DashboardApp() {
       <div className="content-wrap">
         <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : "Review payment activity and transaction records."}</p><span className="sample-note">Illustrative sample data · Not live transactions</span></div></div>
 
-        {active === "Payment links" || active === "Transactions" ? <section className="section-stack">
-          <div className="section-intro"><div><span className="eyebrow">{active === "Payment links" ? "LINK MANAGEMENT" : "PAYMENT LEDGER"}</span><h2>{active === "Payment links" ? "Your payment links" : "Transaction history"}</h2><p>{active === "Payment links" ? "A sample view of customer payment requests." : "A sample view of payment activity and transaction records."}</p></div><span className="plain-count">{payments.length} sample {active === "Payment links" ? "links" : "records"}</span></div>
+        {active === "Payment links" ? <PaymentLinksPanel /> : active === "Transactions" ? <section className="section-stack">
+          <div className="section-intro"><div><span className="eyebrow">PAYMENT LEDGER</span><h2>Transaction history</h2><p>A sample view of payment activity and transaction records.</p></div><span className="plain-count">{payments.length} sample records</span></div>
           <div className="panel section-table-panel">
-            <div className="panel-heading"><div><span className="eyebrow">{active === "Payment links" ? "PAYMENT REQUESTS" : "TRANSACTION RECORDS"}</span><h2>{active === "Payment links" ? "All payment links" : "All transactions"}</h2></div></div>
-            <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={active === "Payment links" ? "Search payment links..." : "Search transactions..."} aria-label={active === "Payment links" ? "Search payment links" : "Search transactions"} /></label><select value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Filter records"><option>All</option><option>Paid</option><option>Pending</option><option>Expired</option><option>Failed</option></select></div>
-            <div className="table-scroll"><table><thead><tr>{active === "Payment links" ? <><th>DESCRIPTION / REFERENCE</th><th>AMOUNT</th><th>STATUS</th><th>CREATED</th></> : <><th>REFERENCE / CUSTOMER</th><th>ASSET</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th></>}</tr></thead><tbody>{rows.length ? rows.map((payment) => <tr key={payment.id} className="payment-row"><td><div className="customer-cell"><span className="customer-avatar">{payment.customer.slice(0, 1)}</span><span><strong>{active === "Payment links" ? payment.customer : payment.id}</strong><small>{active === "Payment links" ? payment.id : payment.customer}</small></span></div></td>{active === "Transactions" && <td className="date-cell">{payment.asset}</td>}<td><strong className="amount-cell">{payment.amount} <small>{payment.asset}</small></strong></td><td><Pill status={payment.status} /></td><td className="date-cell">{payment.date}</td></tr>) : <tr><td colSpan={active === "Payment links" ? 4 : 5} className="empty-state">{query || filter !== "All" ? "No matching records." : "No sample records available."}</td></tr>}</tbody></table></div>
+            <div className="panel-heading"><div><span className="eyebrow">TRANSACTION RECORDS</span><h2>All transactions</h2></div></div>
+            <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search transactions..." aria-label="Search transactions" /></label><select value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Filter transactions"><option>All</option><option>Paid</option><option>Pending</option><option>Expired</option><option>Failed</option></select></div>
+            <div className="table-scroll"><table><thead><tr><th>REFERENCE / CUSTOMER</th><th>ASSET</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{rows.length ? rows.map((payment) => <tr key={payment.id} className="payment-row"><td><div className="customer-cell"><span className="customer-avatar">{payment.customer.slice(0, 1)}</span><span><strong>{payment.id}</strong><small>{payment.customer}</small></span></div></td><td className="date-cell">{payment.asset}</td><td><strong className="amount-cell">{payment.amount} <small>{payment.asset}</small></strong></td><td><Pill status={payment.status} /></td><td className="date-cell">{payment.date}</td></tr>) : <tr><td colSpan={5} className="empty-state">{query || filter !== "All" ? "No matching records." : "No sample records available."}</td></tr>}</tbody></table></div>
             {rows.length > 0 && <div className="table-footer"><span>Showing <strong>{rows.length}</strong> sample records</span><button onClick={() => { setQuery(""); setFilter("All"); }}>Clear filters</button></div>}
           </div>
         </section> : <>
           <section className="metric-grid">
-            <article className="metric-card"><div className="metric-top"><span>Total volume</span><b className="metric-icon cyan">↗</b></div><div className="metric-value">$ {formatAmount(totalVolume)}</div><div className="metric-foot"><span>Paid sample volume · USDC</span></div><div className="metric-bottom-line"><i /></div></article>
+            <article className="metric-card"><div className="metric-top"><span>Total volume</span><b className="metric-icon cyan">↗</b></div><div className="metric-value">{formatAmount(totalVolume)} <span>USDC</span></div><div className="metric-foot"><span>Paid sample volume · USDC</span></div><div className="metric-bottom-line"><i /></div></article>
             <article className="metric-card"><div className="metric-top"><span>Successful payments</span><b className="metric-icon green">✓</b></div><div className="metric-value">{paidPayments.length}<span> payments</span></div><div className="metric-foot"><span>Paid sample records</span></div><div className="metric-bottom-line"><i /></div></article>
             <article className="metric-card"><div className="metric-top"><span>Pending payments</span><b className="metric-icon amber">◷</b></div><div className="metric-value">{payments.filter((payment) => payment.status === "Pending").length}<span> awaiting</span></div><div className="metric-foot"><span>Sample open requests</span></div><div className="metric-bottom-line"><i /></div></article>
-            <article className="metric-card"><div className="metric-top"><span>Payment success rate</span><b className="metric-icon violet">％</b></div><div className="metric-value">{Math.round((paidPayments.length / payments.length) * 100)}<span>%</span></div><div className="metric-foot"><span>Based on sample records</span></div><div className="success-track"><i /></div></article>
+            <article className="metric-card"><div className="metric-top"><span>Payment success rate</span><b className="metric-icon violet">％</b></div><div className="metric-value">{paymentSuccessRate === null ? "—" : paymentSuccessRate}<span>{paymentSuccessRate === null ? "" : "%"}</span></div><div className="metric-foot"><span>Paid ÷ paid and failed records</span></div><div className="success-track"><i /></div></article>
           </section>
           <section className="dashboard-grid">
             <div className="panel transactions-panel"><div className="panel-heading transactions-heading"><div><span className="eyebrow">PAYMENT ACTIVITY</span><h2>Recent payments</h2><p>Latest illustrative payment records.</p></div><button className="subtle-button" onClick={() => navigate("/dashboard/transactions")}>View transactions <span>↗</span></button></div>
