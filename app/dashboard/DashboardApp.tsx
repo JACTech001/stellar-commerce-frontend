@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import InfrastructureScene from "./InfrastructureScene";
+import { DeveloperWorkspace, EscrowWorkspace } from "./WorkspaceExtensions";
 
 type PaymentStatus = "Paid" | "Pending" | "Expired" | "Failed";
 type Payment = { id: string; customer: string; email: string; amount: string; asset: string; status: PaymentStatus; date: string };
@@ -20,6 +21,8 @@ const nav = [
   { label: "Overview", icon: "▦", href: "/dashboard/overview" },
   { label: "Payment links", icon: "↗", href: "/dashboard/payment-links" },
   { label: "Transactions", icon: "⇄", href: "/dashboard/transactions" },
+  { label: "Escrow", icon: "◇", href: "/dashboard/escrow" },
+  { label: "Developers", icon: "</>", href: "/dashboard/developers" },
 ];
 const paidPayments = payments.filter((payment) => payment.status === "Paid");
 const totalVolume = paidPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
@@ -132,7 +135,7 @@ export default function DashboardApp() {
   const router = useRouter();
   const pathname = usePathname();
   const routeSection = pathname.split("/").filter(Boolean)[1] || "overview";
-  const active = ({ overview: "Overview", "payment-links": "Payment links", transactions: "Transactions" } as Record<string, string>)[routeSection] || "Overview";
+  const active = ({ overview: "Overview", "payment-links": "Payment links", transactions: "Transactions", escrow: "Escrow", developers: "Developers" } as Record<string, string>)[routeSection] || "Overview";
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
   const [mobileNav, setMobileNav] = useState(false);
@@ -168,7 +171,7 @@ export default function DashboardApp() {
         <div className="topbar-actions"><span className="environment-pill"><i /> Stellar Testnet</span></div>
       </header>
       <div className="content-wrap">
-        <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : "Review payment activity and transaction records."}</p><span className="sample-note">Illustrative sample data · Not live transactions</span></div></div>
+        <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : active === "Transactions" ? "Explore payment records and verification details." : active === "Escrow" ? "Understand programmable fund control on Soroban." : "Connect your product to Stellar Commerce infrastructure."}</p><span className="sample-note">Illustrative sample data · Not live transactions</span></div></div>
 
         {active === "Overview" && <InfrastructureScene />}
 
@@ -180,7 +183,7 @@ export default function DashboardApp() {
             <div className="table-scroll"><table><thead><tr><th>REFERENCE / CUSTOMER</th><th>ASSET</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{rows.length ? rows.map((payment) => <tr key={payment.id} className="payment-row"><td><div className="customer-cell"><span className="customer-avatar">{payment.customer.slice(0, 1)}</span><span><strong>{payment.id}</strong><small>{payment.customer}</small></span></div></td><td className="date-cell">{payment.asset}</td><td><strong className="amount-cell">{payment.amount} <small>{payment.asset}</small></strong></td><td><Pill status={payment.status} /></td><td className="date-cell">{payment.date}</td></tr>) : <tr><td colSpan={5} className="empty-state">{query || filter !== "All" ? "No matching records." : "No sample records available."}</td></tr>}</tbody></table></div>
             {rows.length > 0 && <div className="table-footer"><span>Showing <strong>{rows.length}</strong> sample records</span><button onClick={() => { setQuery(""); setFilter("All"); }}>Clear filters</button></div>}
           </div>
-        </section> : <>
+        </section> : active === "Escrow" ? <EscrowWorkspace /> : active === "Developers" ? <DeveloperWorkspace /> : <>
           <section className="metric-grid">
             <article className="metric-card"><div className="metric-top"><span>Total volume</span><b className="metric-icon cyan">↗</b></div><div className="metric-value">{formatAmount(totalVolume)} <span>USDC</span></div><div className="metric-foot"><span>Paid sample volume · USDC</span></div><div className="metric-bottom-line"><i /></div></article>
             <article className="metric-card"><div className="metric-top"><span>Successful payments</span><b className="metric-icon green">✓</b></div><div className="metric-value">{paidPayments.length}<span> payments</span></div><div className="metric-foot"><span>Paid sample records</span></div><div className="metric-bottom-line"><i /></div></article>
