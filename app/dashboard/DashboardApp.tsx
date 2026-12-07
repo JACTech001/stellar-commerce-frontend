@@ -135,6 +135,7 @@ export default function DashboardApp() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
   const [mobileNav, setMobileNav] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const rows = useMemo(() => payments.filter((payment) =>
     (payment.customer + " " + payment.email + " " + payment.id).toLowerCase().includes(query.toLowerCase()) &&
     (filter === "All" || payment.status === filter)
@@ -147,9 +148,9 @@ export default function DashboardApp() {
 
   const heading = active;
 
-  return <main className="app-frame">
+  return <main className={"app-frame " + (desktopSidebarOpen ? "desktop-sidebar-open" : "desktop-sidebar-collapsed")}>
     <aside className={"sidebar " + (mobileNav ? "sidebar-open" : "")}>
-      <div className="sidebar-top"><Brand /><button className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation">×</button></div>
+      <div className="sidebar-top"><Brand /><button className="mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg></button></div>
       <div className="workspace-switcher"><div className="workspace-avatar">SC</div><div className="workspace-copy"><strong>Merchant workspace</strong><span>Stellar Commerce</span></div></div>
       <div className="nav-caption">WORKSPACE</div>
       <nav className="side-nav" aria-label="Workspace navigation">
@@ -162,7 +163,7 @@ export default function DashboardApp() {
     {mobileNav && <button className="mobile-backdrop" onClick={() => setMobileNav(false)} aria-label="Close navigation overlay" />}
     <section className="main-area">
       <header className="topbar">
-        <div className="topbar-left"><button className="mobile-menu" onClick={() => setMobileNav(true)} aria-label="Open navigation">☰</button><div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{heading}</strong></div></div>
+        <div className="topbar-left"><button className="desktop-sidebar-toggle" onClick={() => setDesktopSidebarOpen((open) => !open)} aria-label={desktopSidebarOpen ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={desktopSidebarOpen} title={desktopSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}><svg viewBox="0 0 24 24" aria-hidden="true">{desktopSidebarOpen ? <path d="M14 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h9M14 4v16M18 8l-4 4 4 4" /> : <path d="M10 4h9a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-9M10 4v16M6 8l4 4-4 4" />}</svg></button><button className="mobile-menu" onClick={() => setMobileNav(true)} aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{heading}</strong></div></div>
         <div className="topbar-actions"><span className="environment-pill"><i /> Stellar Testnet</span></div>
       </header>
       <div className="content-wrap">
