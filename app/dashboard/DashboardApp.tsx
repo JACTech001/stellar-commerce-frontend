@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import InfrastructureScene from "./InfrastructureScene";
+import { DeveloperWorkspace, EscrowWorkspace } from "./WorkspaceExtensions";
 
 type PaymentStatus = "Paid" | "Pending" | "Expired" | "Failed";
 type Payment = { id: string; customer: string; email: string; amount: string; asset: string; status: PaymentStatus; date: string };
@@ -20,6 +21,8 @@ const nav = [
   { label: "Overview", icon: "▦", href: "/dashboard/overview" },
   { label: "Payment links", icon: "↗", href: "/dashboard/payment-links" },
   { label: "Transactions", icon: "⇄", href: "/dashboard/transactions" },
+  { label: "Escrow", icon: "◇", href: "/dashboard/escrow" },
+  { label: "Developers", icon: "</>", href: "/dashboard/developers" },
 ];
 const paidPayments = payments.filter((payment) => payment.status === "Paid");
 const totalVolume = paidPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
@@ -132,9 +135,10 @@ export default function DashboardApp() {
   const router = useRouter();
   const pathname = usePathname();
   const routeSection = pathname.split("/").filter(Boolean)[1] || "overview";
-  const active = ({ overview: "Overview", "payment-links": "Payment links", transactions: "Transactions" } as Record<string, string>)[routeSection] || "Overview";
+  const active = ({ overview: "Overview", "payment-links": "Payment links", transactions: "Transactions", escrow: "Escrow", developers: "Developers" } as Record<string, string>)[routeSection] || "Overview";
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const rows = useMemo(() => payments.filter((payment) =>
@@ -168,7 +172,7 @@ export default function DashboardApp() {
         <div className="topbar-actions"><span className="environment-pill"><i /> Stellar Testnet</span></div>
       </header>
       <div className="content-wrap">
-        <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : "Review payment activity and transaction records."}</p><span className="sample-note">Illustrative sample data · Not live transactions</span></div></div>
+        <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : active === "Transactions" ? "Explore payment records and verification details." : active === "Escrow" ? "Understand programmable fund control on Soroban." : "Connect your product to Stellar Commerce infrastructure."}</p><span className="sample-note">Illustrative sample data · Not live transactions</span></div></div>
 
         {active === "Overview" && <InfrastructureScene />}
 
@@ -177,10 +181,23 @@ export default function DashboardApp() {
           <div className="panel section-table-panel">
             <div className="panel-heading"><div><span className="eyebrow">TRANSACTION RECORDS</span><h2>All transactions</h2></div></div>
             <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search transactions..." aria-label="Search transactions" /></label><select value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Filter transactions"><option>All</option><option>Paid</option><option>Pending</option><option>Expired</option><option>Failed</option></select></div>
-            <div className="table-scroll"><table><thead><tr><th>REFERENCE / CUSTOMER</th><th>ASSET</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{rows.length ? rows.map((payment) => <tr key={payment.id} className="payment-row"><td><div className="customer-cell"><span className="customer-avatar">{payment.customer.slice(0, 1)}</span><span><strong>{payment.id}</strong><small>{payment.customer}</small></span></div></td><td className="date-cell">{payment.asset}</td><td><strong className="amount-cell">{payment.amount} <small>{payment.asset}</small></strong></td><td><Pill status={payment.status} /></td><td className="date-cell">{payment.date}</td></tr>) : <tr><td colSpan={5} className="empty-state">{query || filter !== "All" ? "No matching records." : "No sample records available."}</td></tr>}</tbody></table></div>
+            <div className="table-scroll"><table><thead><tr><th>REFERENCE / CUSTOMER</th><th>ASSET</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{rows.length ? rows.map((payment) => <tr key={payment.id} className="payment-row transaction-select-row" onClick={() => setSelectedPayment(payment)} tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedPayment(payment); } }} aria-label={"View transaction " + payment.id}><td><div className="customer-cell"><span className="customer-avatar">{payment.customer.slice(0, 1)}</span><span><strong>{payment.id}</strong><small>{payment.customer}</small></span></div></td><td className="date-cell">{payment.asset}</td><td><strong className="amount-cell">{payment.amount} <small>{payment.asset}</small></strong></td><td><Pill status={payment.status} /></td><td className="date-cell">{payment.date}</td></tr>) : <tr><td colSpan={5} className="empty-state">{query || filter !== "All" ? "No matching records." : "No sample records available."}</td></tr>}</tbody></table></div>
             {rows.length > 0 && <div className="table-footer"><span>Showing <strong>{rows.length}</strong> sample records</span><button onClick={() => { setQuery(""); setFilter("All"); }}>Clear filters</button></div>}
           </div>
-        </section> : <>
+          {selectedPayment && <div className="transaction-detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedPayment(null); }}>
+            <section className="transaction-detail-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-detail-title">
+              <div className="transaction-detail-header"><div><span className="eyebrow">TRANSACTION EXPLORER</span><h2 id="transaction-detail-title">{selectedPayment.id}</h2><p>Illustrative record · {selectedPayment.date}</p></div><button className="link-modal-close" onClick={() => setSelectedPayment(null)} aria-label="Close transaction details">×</button></div>
+              <div className="transaction-detail-total"><div><span>PAYMENT AMOUNT</span><strong>{selectedPayment.amount} <small>{selectedPayment.asset}</small></strong></div><Pill status={selectedPayment.status}/></div>
+              <div className="transaction-detail-grid"><div><span>Customer</span><strong>{selectedPayment.customer}</strong></div><div><span>Customer email</span><strong>{selectedPayment.email}</strong></div><div><span>Network</span><strong>Stellar Testnet</strong></div><div><span>Asset</span><strong>{selectedPayment.asset}</strong></div></div>
+              <div className="transaction-detail-timeline"><span className="eyebrow">PAYMENT LIFECYCLE</span>
+                <div className="detail-timeline-step complete"><i>01</i><div><strong>Payment request created</strong><small>Sample merchant request record.</small></div></div>
+                <div className={"detail-timeline-step " + (selectedPayment.status === "Paid" ? "complete" : "current")}><i>02</i><div><strong>Network payment</strong><small>{selectedPayment.status === "Paid" ? "Illustrative paid state; no transaction hash is attached." : "No network submission is connected in this preview."}</small></div></div>
+                <div className={"detail-timeline-step " + (selectedPayment.status === "Paid" ? "complete" : "")}><i>03</i><div><strong>Independent verification</strong><small>{selectedPayment.status === "Paid" ? "Backend verification is not represented by this sample record." : "Awaiting a real backend verification flow."}</small></div></div>
+              </div>
+              <p className="surface-disclaimer">This is sample transaction data. It does not include a real Stellar transaction hash, ledger sequence or live verification result.</p>
+            </section>
+          </div>}
+        </section> : active === "Escrow" ? <EscrowWorkspace /> : active === "Developers" ? <DeveloperWorkspace /> : <>
           <section className="metric-grid">
             <article className="metric-card"><div className="metric-top"><span>Total volume</span><b className="metric-icon cyan">↗</b></div><div className="metric-value">{formatAmount(totalVolume)} <span>USDC</span></div><div className="metric-foot"><span>Paid sample volume · USDC</span></div><div className="metric-bottom-line"><i /></div></article>
             <article className="metric-card"><div className="metric-top"><span>Successful payments</span><b className="metric-icon green">✓</b></div><div className="metric-value">{paidPayments.length}<span> payments</span></div><div className="metric-foot"><span>Paid sample records</span></div><div className="metric-bottom-line"><i /></div></article>
