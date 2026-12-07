@@ -867,3 +867,87 @@ td,th,.settings-row,.quick-meta,.network-detail,.app-footer { border-color:var(-
 .preview-notice,.notice-icon,.section-footnote,.modal-disclaimer,.drawer-warning {
  background:var(--sc-charcoal)!important; color:var(--sc-silver)!important; border-color:var(--sc-silver)!important;
 }
+
+
+/* Contrast refinement: deeper charcoal, silver text and yellow accents only. */
+:root {
+  --sc-charcoal:#202226;
+  --sc-charcoal-deep:#202226;
+  --sc-charcoal-soft:#202226;
+  --sc-canvas:#202226;
+  --sc-paper:#202226;
+  --sc-ink:#D9DADC;
+  --sc-muted:#D9DADC;
+  --sc-line:#D9DADC;
+  --sc-silver:#D9DADC;
+  --sc-yellow:#FFC93C;
+  color-scheme:dark;
+}
+html,body,.app-frame,.main-area,.content-wrap,.sidebar,.sidebar-top,.topbar,
+.workspace-switcher,.network-card,.metric-card,.panel,.section-stat,.section-table-panel,
+.developer-grid article,.setting-value,.create-modal,.transaction-drawer,.search-box,
+.table-toolbar select,.field-label input,.field-label select,.cancel-button,.subtle-button,
+.count-chip,.table-scroll,thead,tbody,tr,td,th {
+  background-color:#202226!important;
+  color:#D9DADC!important;
+  border-color:#D9DADC!important;
+}
+body,.app-frame,.main-area,.content-wrap { color:#D9DADC!important; }
+.app-frame,.sidebar,.main-area,.content-wrap { background:#202226!important; }
+/* Keep every text-bearing element readable against the darker surface. */
+.brand,.brand>span:last-child,.workspace-copy strong,.workspace-copy span,.nav-caption,
+.network-heading,.network-card p,.profile-info strong,.profile-info small,.breadcrumb span,
+.breadcrumb b,.breadcrumb strong,.eyebrow,.page-heading h1,.page-heading p,.metric-top,
+.metric-value,.metric-value span,.metric-foot,.panel-heading h2,.panel-heading p,
+.section-intro h2,.section-intro p,.section-stat span,.section-stat strong,.section-stat small,
+th,td,.customer-cell strong,.customer-cell small,.amount-cell,.amount-cell small,.date-cell,
+.developer-grid h3,.developer-grid p,.settings-row strong,.settings-row small,.app-footer,
+.network-detail,.network-detail strong,.network-note,.quick-meta span,.quick-meta strong,
+.drawer-reference code,.modal-disclaimer,.drawer-warning,.section-footnote,.empty-state,
+.sample-note,.plain-count,.table-footer,.table-footer strong,.search-box input,
+.search-box input::placeholder,.table-toolbar select,.field-label,.field-label input,
+.field-label select,.drawer-section,.drawer-section strong,.drawer-section small,
+.drawer-header h2,.drawer-amount>span,.drawer-amount>strong,.lifecycle-step,
+.breadcrumb,.topbar-actions { color:#D9DADC!important; }
+/* Accent and interactive states use the single yellow highlight. */
+.brand-accent,.brand-symbol i,.network-heading i,.network-live i,.metric-bottom-line i,
+.success-track i,.metric-spark i,.green-spark i,.brand-accent,.checkout-preview-link,
+.table-footer button,.developer-grid button,.settings-row button,.trend-up,
+.side-link.active,.side-link.active .side-icon,.primary-button,.wide-primary,
+.workspace-avatar,.profile-avatar,.metric-icon,.quick-icon,.dev-icon {
+  color:#202226!important;
+  background-color:#FFC93C!important;
+  border-color:#FFC93C!important;
+}
+.brand-accent,.checkout-preview-link,.table-footer button,.developer-grid button,
+.settings-row button { color:#FFC93C!important; background:transparent!important; }
+.side-link { color:#D9DADC!important; background:#202226!important; }
+.side-link:hover,.side-link.active,.side-link.active:hover {
+  color:#202226!important; background:#FFC93C!important; border-color:#FFC93C!important;
+}
+.side-link:hover .side-icon,.side-link.active .side-icon { color:#202226!important; }
+.primary-button,.wide-primary { color:#202226!important; background:#FFC93C!important; }
+.environment-pill,.network-live,.status-pill,.status-paid,.status-pending,.status-expired,.status-failed {
+  color:#FFC93C!important; background:#202226!important; border:1px solid #FFC93C!important;
+}
+.metric-bottom-line,.success-track { background:#D9DADC!important; }
+.metric-bottom-line i,.success-track i { background:#FFC93C!important; }
+.customer-avatar,.drawer-reference,.drawer-reference code { background:#202226!important; color:#D9DADC!important; }
+.payment-row:hover,.developer-grid article:hover,.subtle-button:hover,.cancel-button:hover {
+  background:#FFC93C!important; color:#202226!important;
+}
+.payment-row:hover *,.developer-grid article:hover * { color:#202226!important; }
+.search-box:focus-within,.field-label input:focus,.field-label select:focus {
+  border-color:#FFC93C!important; box-shadow:0 0 0 2px #FFC93C!important;
+}
+.mobile-backdrop { background:#202226!important; opacity:.94; backdrop-filter:none!important; }
+/* Text-only labels stay inline: no pills, filled boxes or extra padding. */
+.sample-note,.plain-count { display:inline-block!important; padding:0!important; margin-top:8px!important; border:0!important; border-radius:0!important; background:transparent!important; color:#D9DADC!important; font-size:10px!important; line-height:1.5!important; }
+.count-chip { padding:0!important; border:0!important; background:transparent!important; }
+.page-heading,.page-heading>div,.section-intro>div { background:transparent!important; }
+.page-heading p,.section-intro p { padding:0!important; border:0!important; background:transparent!important; }
+.metric-card,.panel,.section-stat,.section-table-panel { box-shadow:none!important; }
+@media(max-width:700px) {
+  .mobile-backdrop { opacity:.94!important; }
+  .sample-note { margin-top:7px!important; }
+}
