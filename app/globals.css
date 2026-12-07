@@ -1062,7 +1062,7 @@ html,body{background:#2b2d31;color:#d9dadc}
 .sidebar{background:#202226;border-right-color:#55585e;color:#d9dadc}
 .brand,.workspace-copy strong,.breadcrumb strong,.page-heading h1,.panel-heading h2,.customer-cell strong,.amount-cell,.metric-value{color:#d9dadc}
 .brand-symbol{border-color:#ffc93c;background:#2b2d31}
-.brand-symbol i,.brand-accent{background:#ffc93c;color:#ffc93c}
+.brand-symbol i{background:#ffc93c}.brand-accent{background:transparent;color:#ffc93c}
 .workspace-switcher,.network-card,.metric-card,.panel,.search-box,.table-toolbar select,.subtle-button,.cancel-button{background:#202226;border-color:#55585e;color:#d9dadc}
 .workspace-avatar,.customer-avatar,.metric-icon,.quick-icon{background:#2b2d31;border-color:#55585e;color:#ffc93c}
 .workspace-copy span,.nav-caption,.side-link,.breadcrumb,.page-heading p,.panel-heading p,.metric-top,.metric-foot,.customer-cell small,.amount-cell small,.date-cell,.network-detail,.network-note,.table-footer,.eyebrow{color:#b6b8bc}
