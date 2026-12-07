@@ -21,7 +21,9 @@ const nav = [
   { label: "Transactions", icon: "⇄", href: "/dashboard/transactions" },
 ];
 const paidPayments = payments.filter((payment) => payment.status === "Paid");
-const totalVolume = paidPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);\nconst resolvedPayments = payments.filter((payment) => payment.status === "Paid" || payment.status === "Failed");\nconst paymentSuccessRate = resolvedPayments.length ? Math.round((paidPayments.length / resolvedPayments.length) * 100) : null;
+const totalVolume = paidPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+const resolvedPayments = payments.filter((payment) => payment.status === "Paid" || payment.status === "Failed");
+const paymentSuccessRate = resolvedPayments.length ? Math.round((paidPayments.length / resolvedPayments.length) * 100) : null;
 const formatAmount = (amount: number) => amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function Brand() {
