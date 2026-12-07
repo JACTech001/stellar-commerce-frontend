@@ -21,7 +21,7 @@ const nav = [
   { label: "Transactions", icon: "⇄", href: "/dashboard/transactions" },
 ];
 const paidPayments = payments.filter((payment) => payment.status === "Paid");
-const totalVolume = paidPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);
+const totalVolume = paidPayments.reduce((sum, payment) => sum + Number(payment.amount), 0);\nconst resolvedPayments = payments.filter((payment) => payment.status === "Paid" || payment.status === "Failed");\nconst paymentSuccessRate = resolvedPayments.length ? Math.round((paidPayments.length / resolvedPayments.length) * 100) : null;
 const formatAmount = (amount: number) => amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function Brand() {
@@ -37,7 +37,7 @@ function PaymentLinksPanel() {
   const [links, setLinks] = useState<LinkRecord[]>(payments.map((p) => ({
     id: p.id, customer: p.customer, email: p.email, description: p.customer + " payment",
     amount: p.amount, asset: p.asset, status: p.status, date: p.date,
-    url: typeof window === "undefined" ? "" : window.location.origin + "/checkout/" + p.id,
+    url: "/checkout/" + p.id,
     expires: "No expiry set",
   })));
   const [search, setSearch] = useState("");
@@ -176,10 +176,10 @@ export default function DashboardApp() {
           </div>
         </section> : <>
           <section className="metric-grid">
-            <article className="metric-card"><div className="metric-top"><span>Total volume</span><b className="metric-icon cyan">↗</b></div><div className="metric-value">$ {formatAmount(totalVolume)}</div><div className="metric-foot"><span>Paid sample volume · USDC</span></div><div className="metric-bottom-line"><i /></div></article>
+            <article className="metric-card"><div className="metric-top"><span>Total volume</span><b className="metric-icon cyan">↗</b></div><div className="metric-value">{formatAmount(totalVolume)} <span>USDC</span></div><div className="metric-foot"><span>Paid sample volume · USDC</span></div><div className="metric-bottom-line"><i /></div></article>
             <article className="metric-card"><div className="metric-top"><span>Successful payments</span><b className="metric-icon green">✓</b></div><div className="metric-value">{paidPayments.length}<span> payments</span></div><div className="metric-foot"><span>Paid sample records</span></div><div className="metric-bottom-line"><i /></div></article>
             <article className="metric-card"><div className="metric-top"><span>Pending payments</span><b className="metric-icon amber">◷</b></div><div className="metric-value">{payments.filter((payment) => payment.status === "Pending").length}<span> awaiting</span></div><div className="metric-foot"><span>Sample open requests</span></div><div className="metric-bottom-line"><i /></div></article>
-            <article className="metric-card"><div className="metric-top"><span>Payment success rate</span><b className="metric-icon violet">％</b></div><div className="metric-value">{Math.round((paidPayments.length / payments.length) * 100)}<span>%</span></div><div className="metric-foot"><span>Based on sample records</span></div><div className="success-track"><i /></div></article>
+            <article className="metric-card"><div className="metric-top"><span>Payment success rate</span><b className="metric-icon violet">％</b></div><div className="metric-value">{paymentSuccessRate === null ? "—" : paymentSuccessRate}<span>{paymentSuccessRate === null ? "" : "%"}</span></div><div className="metric-foot"><span>Paid ÷ paid and failed records</span></div><div className="success-track"><i /></div></article>
           </section>
           <section className="dashboard-grid">
             <div className="panel transactions-panel"><div className="panel-heading transactions-heading"><div><span className="eyebrow">PAYMENT ACTIVITY</span><h2>Recent payments</h2><p>Latest illustrative payment records.</p></div><button className="subtle-button" onClick={() => navigate("/dashboard/transactions")}>View transactions <span>↗</span></button></div>
