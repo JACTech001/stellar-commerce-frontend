@@ -54,8 +54,19 @@ export function EscrowWorkspace() {
 export function DeveloperWorkspace() {
   const [tab, setTab] = useState<"curl" | "javascript">("curl");
   const snippet = tab === "curl"
-    ? 'curl https://api.stellar-commerce.example/api/v1/payment-links \\\n  -H "Authorization: Bearer YOUR_API_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"amount":"25.00","assetCode":"USDC"}\''
-    : 'const response = await fetch(\n  "/api/v1/payment-links",\n  { method: "POST", headers: {\n      Authorization: "Bearer YOUR_API_KEY",\n      "Content-Type": "application/json"\n    }, body: JSON.stringify({\n      amount: "25.00", assetCode: "USDC"\n    }) }\n);';
+    ? [
+        "curl https://api.stellar-commerce.example/api/v1/payment-links \\",
+        '  -H "Authorization: Bearer YOUR_API_KEY" \\',
+        '  -H "Content-Type: application/json" \\',
+        '  -d \'{"amount":"25.00","assetCode":"USDC"}\'',
+      ].join("\n")
+    : [
+        'const response = await fetch("/api/v1/payment-links", {',
+        '  method: "POST",',
+        '  headers: { Authorization: "Bearer YOUR_API_KEY", "Content-Type": "application/json" },',
+        '  body: JSON.stringify({ amount: "25.00", assetCode: "USDC" }),',
+        '});',
+      ].join("\n");
 
   return (
     <section className="surface-stack">
