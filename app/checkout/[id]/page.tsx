@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Asset, BASE_FEE, Networks, Operation, Server, TransactionBuilder } from "@stellar/stellar-sdk";
+import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/varial-sdk";
 import "./checkout.css";
 
 type PaymentLink = {
@@ -43,6 +45,9 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
   const [verifying, setVerifying] = useState(false);
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
+  const [walletAddress, setWalletAddress] = useState("");
+  const [walletBusy, setWalletBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -86,6 +91,96 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
 
   const remaining = useMemo(() => formatRemaining(payment?.expiresAt ?? null, now), [payment?.expiresAt, now]);
   const expiredLocally = Boolean(payment?.status === "PENDING" && payment.expiresAt && remaining === "00:00");
+
+
+  function getNetworkConfig(network: "testnet" | "public") {
+    return network === "public"
+      ? { passphrase: Networks.PUBLIC, horizon: "https://horizon.stellar.org", walletNetwork: "PUBLIC" as const }
+      : { passphrase: Networks.TESTNET, horizon: "https://horizon-testnet.stellar.org", walletNetwork: "TESTNET" as const };
+  }
+
+  async function connectWallet() {
+    if (!payment) return;
+    setWalletBusy(true);
+    setNotice("");
+    try {
+      const connection = await isConnected();
+      if (connection.error) throw new Error(connection.error.message);
+      if (!connection.isConnected) throw new Error("Install the Varial (formerly Freighter) browser wallet to continue.");
+      const access = await requestAccess();
+      if (access.error) throw new Error(access.error.message);
+      if (!access.address) throw new Error("The wallet did not return a public address.");
+      const network = await getNetworkDetails();
+      if (network.error) throw new Error(network.error.message);
+      const expected = getNetworkConfig(payment.network).passphrase;
+      if (network.networkPassphrase !== expected) {
+        throw new Error("Your wallet is connected to a different Stellar network. Switch it to " + (payment.network === "public" ? "Public" : "Testnet") + " and reconnect.");
+      }
+      setWalletAddress(access.address);
+      setNotice("Wallet connected. Review the payment details before approving the transaction in your wallet.");
+    } catch (reason) {
+      setNotice(reason instanceof Error ? reason.message : "Unable to connect your Stellar wallet.");
+    } finally {
+      setWalletBusy(false);
+    }
+  }
+
+  async function payWithWallet() {
+    if (!payment || !walletAddress || isUnavailable || isPaid) return;
+    setPaying(true);
+    setNotice("");
+    try {
+      const config = getNetworkConfig(payment.network);
+      const server = new Server(config.horizon);
+      const account = await server.loadAccount(walletAddress);
+      const asset = payment.assetCode === "XLM"
+        ? Asset.native()
+        : new Asset(payment.assetCode, payment.assetIssuer || "");
+      const transaction = new TransactionBuilder(account, {
+        fee: BASE_FEE,
+        networkPassphrase: config.passphrase,
+      })
+        .addOperation(Operation.payment({
+          destination: payment.merchantAddress,
+          asset,
+          amount: payment.amount,
+        }))
+        .setTimeout(180)
+        .build();
+
+      const signed = await signTransaction(transaction.toXDR(), {
+        network: config.walletNetwork,
+        networkPassphrase: config.passphrase,
+        address: walletAddress,
+      });
+      if (signed.error) throw new Error(signed.error.message);
+      if (!signed.signedTxXdr) throw new Error("The wallet did not return a signed transaction.");
+      if (signed.signerAddress && signed.signerAddress !== walletAddress) {
+        throw new Error("The wallet signed with a different account. Reconnect and try again.");
+      }
+
+      const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, config.passphrase);
+      const submitted = await server.submitTransaction(signedTransaction);
+      setTransactionHash(submitted.hash);
+
+      const response = await fetch(API_BASE + "/payment-links/" + encodeURIComponent(payment.id) + "/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transactionHash: submitted.hash }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        setNotice("Transaction submitted (" + submitted.hash + "), but verification needs a retry: " + errorMessage(payload, "The backend could not verify it yet."));
+        return;
+      }
+      setPayment(payload.paymentLink as PaymentLink);
+      setNotice("Payment submitted and independently verified on Stellar.");
+    } catch (reason) {
+      setNotice(reason instanceof Error ? reason.message : "The wallet payment could not be completed.");
+    } finally {
+      setPaying(false);
+    }
+  }
 
   async function copyAddress() {
     if (!payment) return;
@@ -179,7 +274,22 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
               <div className="checkout-result warning"><strong>Payment request {expiredLocally ? "expired" : payment.status.toLowerCase()}</strong><p>This request is no longer accepting payment verification.</p></div>
             ) : (
               <>
-                <div className="checkout-instructions"><strong>Complete payment in your Stellar wallet</strong><p>Send the exact amount and asset to the destination above using the displayed network. Then submit your transaction hash below. A submitted hash is not confirmation; the server checks it against Stellar.</p></div>
+
+                <div className="wallet-panel">
+                  <div className="wallet-panel-copy"><strong>Pay with your Stellar wallet</strong><span>{walletAddress ? walletAddress.slice(0, 8) + "…" + walletAddress.slice(-6) : "Connect Varial / Freighter to sign securely"}</span></div>
+                  {!walletAddress ? (
+                    <button type="button" className="wallet-connect-button" onClick={connectWallet} disabled={walletBusy || expiredLocally}>
+                      {walletBusy ? "Connecting…" : "Connect wallet"}
+                    </button>
+                  ) : (
+                    <button type="button" className="wallet-connect-button" onClick={() => { setWalletAddress(""); setNotice("Wallet disconnected from this checkout."); }}>Disconnect</button>
+                  )}
+                  <button type="button" className="checkout-pay-button wallet-pay-button" onClick={payWithWallet} disabled={!walletAddress || paying || expiredLocally}>
+                    {paying ? "Signing and submitting…" : "Pay " + payment.amount + " " + payment.assetCode} <span>→</span>
+                  </button>
+                  <p>Your wallet keeps control of your keys and asks you to approve the exact payment before it is submitted.</p>
+                </div>
+                <div className="checkout-instructions"><strong>Or pay using another Stellar wallet</strong><p>Send the exact amount and asset to the destination above using the displayed network. Then submit your transaction hash below. A submitted hash is not confirmation; the server checks it against Stellar.</p></div>
                 <form className="verify-form" onSubmit={submitVerification}>
                   <label htmlFor="transaction-hash">Stellar transaction hash</label>
                   <input id="transaction-hash" value={transactionHash} onChange={(event) => setTransactionHash(event.target.value)} placeholder="64-character transaction hash" autoComplete="off" spellCheck={false} />
