@@ -223,10 +223,51 @@ export default function DashboardApp() {
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [loginUsername, setLoginUsername] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
   const rows = useMemo(() => payments.filter((payment) =>
     (payment.customer + " " + payment.email + " " + payment.id).toLowerCase().includes(query.toLowerCase()) &&
     (filter === "All" || payment.status === filter)
   ), [query, filter]);
+
+  useEffect(() => {
+    fetch("/api/merchant/session", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((payload) => setAuthenticated(Boolean(payload.authenticated)))
+      .catch(() => setAuthenticated(false))
+      .finally(() => setAuthLoading(false));
+  }, []);
+
+  async function signIn(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLoginBusy(true);
+    setLoginError("");
+    try {
+      const response = await fetch("/api/merchant/session", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: loginUsername, password: loginPassword }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.message || "Unable to sign in.");
+      setAuthenticated(true);
+      setLoginPassword("");
+    } catch (reason) {
+      setLoginError(reason instanceof Error ? reason.message : "Unable to sign in.");
+    } finally {
+      setLoginBusy(false);
+    }
+  }
+
+  async function signOut() {
+    await fetch("/api/merchant/session", { method: "DELETE" });
+    setAuthenticated(false);
+    setLoginUsername("");
+    setLoginPassword("");
+  }
 
   function navigate(href: string) {
     router.push(href);
@@ -234,6 +275,10 @@ export default function DashboardApp() {
   }
 
   const heading = active;
+
+  if (authLoading) return <main className="merchant-auth-shell"><div className="merchant-auth-card"><span className="brand-symbol"><i /><i /><i /></span><strong>Checking merchant session</strong><p>Securing your workspace…</p></div></main>;
+
+  if (!authenticated) return <main className="merchant-auth-shell"><form className="merchant-auth-card" onSubmit={signIn}><div className="merchant-auth-brand"><span className="brand-symbol"><i /><i /><i /></span><span>STELLAR<span className="brand-accent">COMMERCE</span></span></div><span className="eyebrow">MERCHANT WORKSPACE</span><h1>Sign in</h1><p>Use your merchant dashboard credentials to manage payment links.</p><label>Username<input autoComplete="username" required value={loginUsername} onChange={(event) => setLoginUsername(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required value={loginPassword} onChange={(event) => setLoginPassword(event.target.value)} /></label>{loginError && <p className="merchant-auth-error" role="alert">{loginError}</p>}<button className="primary-button" type="submit" disabled={loginBusy}>{loginBusy ? "Signing in…" : "Sign in"} <span>→</span></button></form></main>;
 
   return <main className={"app-frame " + (desktopSidebarOpen ? "desktop-sidebar-open" : "desktop-sidebar-collapsed")}>
     <aside className={"sidebar " + (mobileNav ? "sidebar-open" : "")}>
@@ -251,7 +296,7 @@ export default function DashboardApp() {
     <section className="main-area">
       <header className="topbar">
         <div className="topbar-left"><button className="desktop-sidebar-toggle" onClick={() => setDesktopSidebarOpen((open) => !open)} aria-label={desktopSidebarOpen ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={desktopSidebarOpen} title={desktopSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}><svg viewBox="0 0 24 24" aria-hidden="true">{desktopSidebarOpen ? <path d="M14 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h9M14 4v16M18 8l-4 4 4 4" /> : <path d="M10 4h9a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-9M10 4v16M6 8l4 4-4 4" />}</svg></button><button className="mobile-menu" onClick={() => setMobileNav(true)} aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{heading}</strong></div></div>
-        <div className="topbar-actions"><span className="environment-pill"><i /> Stellar Testnet</span></div>
+        <div className="topbar-actions"><span className="environment-pill"><i /> Stellar Testnet</span><button className="merchant-signout" onClick={() => void signOut()}>Sign out</button></div>
       </header>
       <div className="content-wrap">
         <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : active === "Transactions" ? "Explore payment records and verification details." : active === "Escrow" ? "Understand programmable fund control on Soroban." : "Connect your product to Stellar Commerce infrastructure."}</p>{active !== "Payment links" && <span className="sample-note">Illustrative sample data · Not live transactions</span>}</div></div>
