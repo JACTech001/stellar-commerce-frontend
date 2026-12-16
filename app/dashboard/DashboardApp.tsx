@@ -6,7 +6,7 @@ import InfrastructureScene from "./InfrastructureScene";
 import { DeveloperWorkspace, EscrowWorkspace } from "./WorkspaceExtensions";
 
 type PaymentStatus = "Paid" | "Pending" | "Expired" | "Failed";
-type Payment = { id: string; customer: string; email: string; amount: string; asset: string; status: PaymentStatus; date: string; transactionHash?: string | null };
+type Payment = { id: string; customer: string; email: string; amount: string; asset: string; status: PaymentStatus; date: string; transactionHash?: string | null; network?: "testnet" | "public" };
 
 // Illustrative records for the interface only. These are not live merchant or on-chain records.
 const nav = [
@@ -223,6 +223,7 @@ export default function DashboardApp() {
   const paidPayments = livePayments.filter((payment) => payment.status === "Paid");
   const resolvedPayments = livePayments.filter((payment) => payment.status === "Paid" || payment.status === "Failed");
   const paymentSuccessRate = resolvedPayments.length ? Math.round((paidPayments.length / resolvedPayments.length) * 100) : null;
+  const networkLabel = livePayments[0]?.network === "public" ? "Stellar Public" : "Stellar Testnet";
   const volumeByAsset = useMemo(() => {
     const totals = new Map<string, number>();
     for (const payment of paidPayments) totals.set(payment.asset, (totals.get(payment.asset) || 0) + Number(payment.amount));
@@ -263,6 +264,7 @@ export default function DashboardApp() {
           status: link.status === "PAID" ? "Paid" : link.status === "EXPIRED" ? "Expired" : link.status === "CANCELLED" ? "Failed" : "Pending",
           date: new Date(link.createdAt).toLocaleDateString(),
           transactionHash: link.transactionHash,
+          network: link.network,
         })));
       })
       .catch((reason) => {
@@ -320,13 +322,13 @@ export default function DashboardApp() {
           <span className="side-icon">{item.icon}</span><span>{item.label}</span>
         </button>)}
       </nav>
-      <div className="sidebar-bottom"><div className="network-card"><div className="network-heading"><i /> STELLAR TESTNET</div></div></div>
+      <div className="sidebar-bottom"><div className="network-card"><div className="network-heading"><i /> {networkLabel.toUpperCase()}</div></div></div>
     </aside>
     {mobileNav && <button className="mobile-backdrop" onClick={() => setMobileNav(false)} aria-label="Close navigation overlay" />}
     <section className="main-area">
       <header className="topbar">
         <div className="topbar-left"><button className="desktop-sidebar-toggle" onClick={() => setDesktopSidebarOpen((open) => !open)} aria-label={desktopSidebarOpen ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={desktopSidebarOpen} title={desktopSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}><svg viewBox="0 0 24 24" aria-hidden="true">{desktopSidebarOpen ? <path d="M14 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h9M14 4v16M18 8l-4 4 4 4" /> : <path d="M10 4h9a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-9M10 4v16M6 8l4 4-4 4" />}</svg></button><button className="mobile-menu" onClick={() => setMobileNav(true)} aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg></button><div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{heading}</strong></div></div>
-        <div className="topbar-actions"><span className="environment-pill"><i /> Stellar Testnet</span><button className="merchant-signout" onClick={() => void signOut()}>Sign out</button></div>
+        <div className="topbar-actions"><span className="environment-pill"><i /> {networkLabel}</span><button className="merchant-signout" onClick={() => void signOut()}>Sign out</button></div>
       </header>
       <div className="content-wrap">
         <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : active === "Transactions" ? "Explore payment records and verification details." : active === "Escrow" ? "Understand programmable fund control on Soroban." : "Connect your product to Stellar Commerce infrastructure."}</p>{active !== "Payment links" && <span className="sample-note">{dashboardLoading ? "Loading merchant records…" : dashboardError ? "Live data unavailable · " + dashboardError : "Live merchant payment-link records"}</span>}</div></div>
@@ -345,11 +347,11 @@ export default function DashboardApp() {
             <section className="transaction-detail-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-detail-title">
               <div className="transaction-detail-header"><div><span className="eyebrow">TRANSACTION EXPLORER</span><h2 id="transaction-detail-title">{selectedPayment.id}</h2><p>Merchant payment record · {selectedPayment.date}</p></div><button className="link-modal-close" onClick={() => setSelectedPayment(null)} aria-label="Close transaction details">×</button></div>
               <div className="transaction-detail-total"><div><span>PAYMENT AMOUNT</span><strong>{selectedPayment.amount} <small>{selectedPayment.asset}</small></strong></div><Pill status={selectedPayment.status}/></div>
-              <div className="transaction-detail-grid"><div><span>Payment description</span><strong>{selectedPayment.customer}</strong></div><div><span>Asset</span><strong>{selectedPayment.asset}</strong></div><div><span>Verification status</span><strong>{selectedPayment.status}</strong></div><div><span>Stellar transaction hash</span><strong className="transaction-hash-value">{selectedPayment.transactionHash || "Not verified yet"}</strong></div></div>
+              <div className="transaction-detail-grid"><div><span>Payment description</span><strong>{selectedPayment.customer}</strong></div><div><span>Asset</span><strong>{selectedPayment.asset}</strong></div><div><span>Network</span><strong>{selectedPayment.network === "public" ? "Stellar Public" : "Stellar Testnet"}</strong></div><div><span>Verification status</span><strong>{selectedPayment.status}</strong></div><div><span>Stellar transaction hash</span><strong className="transaction-hash-value">{selectedPayment.transactionHash || "Not verified yet"}</strong></div></div>
               <div className="transaction-detail-timeline"><span className="eyebrow">PAYMENT LIFECYCLE</span>
                 <div className="detail-timeline-step complete"><i>01</i><div><strong>Payment request created</strong><small>Sample merchant request record.</small></div></div>
                 <div className={"detail-timeline-step " + (selectedPayment.status === "Paid" ? "complete" : "current")}><i>02</i><div><strong>Network payment</strong><small>{selectedPayment.status === "Paid" ? "Payment link is marked paid by the backend." : "Awaiting a matching Stellar payment transaction."}</small></div></div>
-                <div className={"detail-timeline-step " + (selectedPayment.status === "Paid" ? "complete" : "")}><i>03</i><div><strong>Independent verification</strong><small>{selectedPayment.status === "Paid" ? "{selectedPayment.transactionHash ? "Transaction " + selectedPayment.transactionHash.slice(0, 12) + "… was independently verified by the backend." : "No successful verification is recorded yet."}" : "No successful verification is recorded yet."}</small></div></div>
+                <div className={"detail-timeline-step " + (selectedPayment.status === "Paid" ? "complete" : "")}><i>03</i><div><strong>Independent verification</strong><small>{selectedPayment.transactionHash ? "Transaction " + selectedPayment.transactionHash.slice(0, 12) + "… was independently verified by the backend." : "No successful verification is recorded yet."}</small></div></div>
               </div>
               <p className="surface-disclaimer">Payment status is read from the merchant backend. Transaction hashes are available after successful verification.</p>
             </section>
@@ -365,7 +367,7 @@ export default function DashboardApp() {
             <div className="panel transactions-panel"><div className="panel-heading transactions-heading"><div><span className="eyebrow">PAYMENT ACTIVITY</span><h2>Recent payment links</h2><p>Latest merchant payment requests.</p></div><button className="subtle-button" onClick={() => navigate("/dashboard/transactions")}>View transactions <span>↗</span></button></div>
               <div className="table-scroll"><table><thead><tr><th>PAYMENT REQUEST</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{livePayments.length ? livePayments.slice(0, 5).map((payment) => <tr key={payment.id} className="payment-row"><td><div className="customer-cell"><span className="customer-avatar">{payment.customer.slice(0, 1)}</span><span><strong>{payment.customer}</strong><small>{payment.id}</small></span></div></td><td><strong className="amount-cell">{payment.amount} <small>{payment.asset}</small></strong></td><td><Pill status={payment.status} /></td><td className="date-cell">{payment.date}</td></tr>) : <tr><td colSpan={4} className="empty-state">{dashboardLoading ? "Loading payment activity…" : "No payment links yet."}</td></tr>}</tbody></table></div>
             </div>
-            <aside className="right-column"><div className="panel network-panel"><div className="panel-heading"><div><span className="eyebrow">NETWORK</span><h2>Stellar Testnet</h2></div><span className="network-live"><i /> Testnet</span></div><div className="network-detail"><span>Network</span><strong>Stellar Testnet</strong></div><div className="network-note">Sample dashboard records are not submitted to the network.</div></div></aside>
+            <aside className="right-column"><div className="panel network-panel"><div className="panel-heading"><div><span className="eyebrow">NETWORK</span><h2>{networkLabel}</h2></div><span className="network-live"><i /> Testnet</span></div><div className="network-detail"><span>Network</span><strong>{networkLabel}</strong></div><div className="network-note">Payment requests use the network configured for this merchant account.</div></div></aside>
           </section>
         </>}
         <footer className="app-footer"><span>© 2026 STELLAR COMMERCE</span><span>PAYMENTS BUILT ON STELLAR <i>✳</i></span></footer>
