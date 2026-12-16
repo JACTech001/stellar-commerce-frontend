@@ -10,7 +10,7 @@ The checkout supports the Varial (formerly Freighter) browser wallet: it checks 
 
 ## Merchant dashboard status
 
-The dashboard overview, transaction table and payment-link management surfaces still use illustrative local sample data. They are not connected to authenticated merchant endpoints yet. Never treat sample dashboard records as live payments.
+The merchant dashboard has a signed login session and a server-side proxy to the backend. Payment-link creation and listing use the authenticated merchant API key; overview metrics and the payment activity table are derived from the merchant's payment-link records. Paid volume is grouped by asset, and the dashboard displays the backend verification status and transaction hash where available. The current deployment uses one configured merchant API key and one dashboard login, not multi-user account management.
 
 ## Local development
 
@@ -28,4 +28,4 @@ Set NEXT_PUBLIC_API_BASE_URL in Vercel to the deployed backend's public API orig
 
 ## Validation
 
-Run npm run typecheck and npm run build. Before production, add browser-level checkout tests, wallet signing integration, and authenticated dashboard server-side integration.
+Run npm run typecheck and npm run build. Before production, add browser-level tests for dashboard login and payment-link creation, exercise wallet approval and decline on Stellar Testnet, and add multi-user merchant account management.
