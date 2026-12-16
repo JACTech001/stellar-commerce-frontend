@@ -115,3 +115,14 @@
 .checkout-spinner{width:25px;height:25px;border:2px solid #55585e;border-top-color:#ffc93c;border-radius:50%;animation:checkout-spin .8s linear infinite}
 @keyframes checkout-spin{to{transform:rotate(360deg)}}
 @media(max-width:520px){.destination-address{align-items:flex-start}.destination-address code{font-size:9px}}
+
+
+.wallet-panel{margin-top:18px;padding:14px;border:1px solid #ffc93c;border-radius:9px;background:#2b2d31;display:grid;gap:10px}
+.wallet-panel-copy{display:grid;gap:4px}
+.wallet-panel-copy strong{font-size:11px;color:#d9dadc}
+.wallet-panel-copy span{font:9px ui-monospace,monospace;color:#b6b8bc;overflow-wrap:anywhere}
+.wallet-connect-button{border:1px solid #ffc93c;border-radius:7px;background:transparent;color:#ffc93c;padding:10px 12px;font-size:10px;font-weight:800;cursor:pointer}
+.wallet-connect-button:disabled{opacity:.5;cursor:wait}
+.wallet-pay-button{margin-top:0;opacity:1;cursor:pointer;justify-content:center;gap:10px}
+.wallet-pay-button:disabled{opacity:.4;cursor:not-allowed}
+.wallet-panel>p{margin:0;color:#b6b8bc;font-size:9px;line-height:1.6}
