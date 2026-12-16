@@ -8,7 +8,7 @@ const stages = [
   { number: "03", title: "Customer checkout", detail: "Selects Stellar asset", kind: "checkout" },
   { number: "04", title: "Stellar network", detail: "On-chain transfer", kind: "stellar" },
   { number: "05", title: "Verification", detail: "Backend checks ledger", kind: "verify" },
-  { number: "06", title: "Webhook", detail: "Merchant notified", kind: "webhook" },
+  { number: "06", title: "Notification", detail: "Webhook delivery planned", kind: "webhook" },
 ];
 
 export default function InfrastructureScene() {
@@ -19,8 +19,8 @@ export default function InfrastructureScene() {
         <h2 id="infrastructure-title">Payments in motion.<br /><em>Verified on-chain.</em></h2>
         <p>
           From a merchant payment request to a verified Stellar settlement.
-          One connected flow for payment links, checkout, transaction
-          verification and merchant notifications.
+          A connected flow for payment links, checkout and backend transaction
+          verification, with merchant webhooks planned as a next integration.
         </p>
         <div className="infrastructure-actions">
           <Link href="/dashboard/payment-links" className="infrastructure-primary">Create a payment link <span>↗</span></Link>
