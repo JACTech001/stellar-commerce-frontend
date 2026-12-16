@@ -8,7 +8,6 @@ import { DeveloperWorkspace, EscrowWorkspace } from "./WorkspaceExtensions";
 type PaymentStatus = "Paid" | "Pending" | "Expired" | "Failed";
 type Payment = { id: string; customer: string; email: string; amount: string; asset: string; status: PaymentStatus; date: string; transactionHash?: string | null; network?: "testnet" | "public" };
 
-// Illustrative records for the interface only. These are not live merchant or on-chain records.
 const nav = [
   { label: "Overview", icon: "▦", href: "/dashboard/overview" },
   { label: "Payment links", icon: "↗", href: "/dashboard/payment-links" },
