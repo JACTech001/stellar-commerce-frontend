@@ -15,8 +15,12 @@ The dashboard overview, transaction table and payment-link management surfaces s
 ## Local development
 
 1. Run npm install.
-2. Set NEXT_PUBLIC_API_BASE_URL in .env.local to the backend API origin plus /api/v1 (for example http://localhost:4000/api/v1).
-3. Run npm run dev.
+2. Copy .env.example to .env.local.
+3. Set NEXT_PUBLIC_API_BASE_URL to the backend API origin plus /api/v1.
+4. Set BACKEND_API_URL, MERCHANT_API_KEY, DASHBOARD_USERNAME, DASHBOARD_PASSWORD, and DASHBOARD_SESSION_SECRET. The session secret must contain at least 32 characters.
+5. Run npm run dev.
+
+The merchant dashboard uses a single configured merchant API key and dashboard login per deployment. Its signed session is stored in an HttpOnly cookie with an eight-hour expiry. The API key and dashboard credentials are used only on the server; do not expose them in browser code.
 
 ## Deployment
 
