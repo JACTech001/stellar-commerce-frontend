@@ -148,7 +148,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
         .setTimeout(180)
         .build();
 
-      const signed = await signTransaction(transaction.toXDR(), {
+      const signed = await signTransaction(transaction.toXdr(), {
         networkPassphrase: config.passphrase,
         address: walletAddress,
       });
@@ -158,7 +158,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
         throw new Error("The wallet signed with a different account. Reconnect and try again.");
       }
 
-      const signedTransaction = TransactionBuilder.fromXDR(signed.signedTxXdr, config.passphrase);
+      const signedTransaction = TransactionBuilder.fromXdr(signed.signedTxXdr, config.passphrase);
       const submitted = await server.submitTransaction(signedTransaction);
       setTransactionHash(submitted.hash);
 
