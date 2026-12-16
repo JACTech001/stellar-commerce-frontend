@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { isValidMerchantSession, merchantSessionCookie } from "@/lib/merchant-session";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,10 @@ function backendConfig() {
   return { base, apiKey };
 }
 
-async function proxy(request: Request, method: "GET" | "POST") {
+async function proxy(request: NextRequest, method: "GET" | "POST") {
+  if (!isValidMerchantSession(request.cookies.get(merchantSessionCookie)?.value, process.env.DASHBOARD_SESSION_SECRET)) {
+    return NextResponse.json({ message: "Sign in to access merchant payment links." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
   const config = backendConfig();
   if (!config) {
     return NextResponse.json(
@@ -43,10 +47,10 @@ async function proxy(request: Request, method: "GET" | "POST") {
   }
 }
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   return proxy(request, "GET");
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   return proxy(request, "POST");
 }
