@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Asset, BASE_FEE, Networks, Operation, Server, TransactionBuilder } from "@stellar/stellar-sdk";
+import { Asset, BASE_FEE, Horizon, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { getNetworkDetails, isConnected, requestAccess, signTransaction } from "@stellar/varial-sdk";
 import "./checkout.css";
 
@@ -131,7 +131,7 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
     setNotice("");
     try {
       const config = getNetworkConfig(payment.network);
-      const server = new Server(config.horizon);
+      const server = new Horizon.Server(config.horizon);
       const account = await server.loadAccount(walletAddress);
       const asset = payment.assetCode === "XLM"
         ? Asset.native()
@@ -149,7 +149,6 @@ export default function CheckoutPage({ params }: { params: Promise<{ id: string 
         .build();
 
       const signed = await signTransaction(transaction.toXDR(), {
-        network: config.walletNetwork,
         networkPassphrase: config.passphrase,
         address: walletAddress,
       });
