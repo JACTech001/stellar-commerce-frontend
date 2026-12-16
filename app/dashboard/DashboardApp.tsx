@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import InfrastructureScene from "./InfrastructureScene";
 import { DeveloperWorkspace, EscrowWorkspace } from "./WorkspaceExtensions";
@@ -38,83 +38,166 @@ function Pill({ status }: { status: PaymentStatus }) {
 }
 
 
-type LinkRecord = { id: string; customer: string; email: string; description: string; amount: string; asset: string; status: PaymentStatus; date: string; url: string; expires: string };
+type ApiPaymentLink = {
+  id: string;
+  status: "PENDING" | "PAID" | "EXPIRED" | "CANCELLED";
+  amount: string;
+  assetCode: string;
+  assetIssuer: string | null;
+  merchantAddress: string;
+  description: string | null;
+  network: "testnet" | "public";
+  expiresAt: string | null;
+  transactionHash: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+};
+type LinkRecord = {
+  id: string; description: string; amount: string; asset: string;
+  status: PaymentStatus; date: string; url: string; expires: string;
+  network: string; transactionHash: string | null; merchantAddress: string;
+};
+
+function toLinkRecord(link: ApiPaymentLink): LinkRecord {
+  const base = typeof window === "undefined" ? "" : window.location.origin;
+  return {
+    id: link.id,
+    description: link.description || "Payment request",
+    amount: link.amount,
+    asset: link.assetCode,
+    status: link.status === "PAID" ? "Paid" : link.status === "EXPIRED" ? "Expired" : link.status === "CANCELLED" ? "Failed" : "Pending",
+    date: new Date(link.createdAt).toLocaleString(),
+    url: base + "/checkout/" + link.id,
+    expires: link.expiresAt ? new Date(link.expiresAt).toLocaleString() : "No expiry set",
+    network: link.network === "public" ? "Stellar Public" : "Stellar Testnet",
+    transactionHash: link.transactionHash,
+    merchantAddress: link.merchantAddress,
+  };
+}
+
 function PaymentLinksPanel() {
-  const [links, setLinks] = useState<LinkRecord[]>(payments.map((p) => ({
-    id: p.id, customer: p.customer, email: p.email, description: p.customer + " payment",
-    amount: p.amount, asset: p.asset, status: p.status, date: p.date,
-    url: "/checkout/" + p.id,
-    expires: "No expiry set",
-  })));
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All");
+  const [links, setLinks] = useState<LinkRecord[]>([]);
+  const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<LinkRecord | null>(null);
   const [copied, setCopied] = useState("");
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ amount: "", asset: "USDC", customer: "", email: "", description: "", expiry: "" });
+  const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("All");
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({ amount: "", asset: "USDC", assetIssuer: "", description: "", expiry: "" });
+
+  async function loadLinks() {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await fetch("/api/merchant/payment-links", { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.message || "Unable to load merchant payment links.");
+      setLinks((payload.paymentLinks || []).map(toLinkRecord));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to load payment links.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { void loadLinks(); }, []);
+
   const visible = links.filter((link) =>
-    (link.customer + " " + link.email + " " + link.id + " " + link.description).toLowerCase().includes(search.toLowerCase()) &&
+    (link.description + " " + link.id).toLowerCase().includes(search.toLowerCase()) &&
     (status === "All" || link.status === status)
   );
+
   async function copyLink(link: LinkRecord) {
-    try { await navigator.clipboard.writeText(link.url); setCopied(link.id); window.setTimeout(() => setCopied(""), 1800); }
-    catch { setError("Clipboard access is unavailable in this browser."); }
+    try {
+      await navigator.clipboard.writeText(link.url);
+      setCopied(link.id);
+      window.setTimeout(() => setCopied(""), 1800);
+    } catch {
+      setError("Clipboard access is unavailable in this browser.");
+    }
   }
-  function createLink(event: React.FormEvent<HTMLFormElement>) {
+
+  async function createLink(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const amount = form.amount.trim();
     if (!/^(?:0|[1-9]\d*)(?:\.\d{1,7})?$/.test(amount) || Number(amount) <= 0) {
-      setError("Enter an amount greater than zero with up to 7 decimal places."); return;
+      setError("Enter an amount greater than zero with up to 7 decimal places.");
+      return;
     }
-    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      setError("Enter a valid customer email address."); return;
+    if (form.asset !== "XLM" && !/^G[A-Z2-7]{55}$/.test(form.assetIssuer.trim())) {
+      setError("Enter the valid Stellar issuer address for this issued asset.");
+      return;
     }
-    const id = "SC-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    const url = window.location.origin + "/checkout/" + id;
-    const record: LinkRecord = {
-      id, customer: form.customer.trim() || "Customer not specified", email: form.email.trim(),
-      description: form.description.trim() || "Payment request", amount, asset: form.asset,
-      status: "Pending", date: new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }),
-      url, expires: form.expiry ? new Date(form.expiry).toLocaleString() : "No expiry set",
-    };
-    setLinks((current) => [record, ...current]); setCreating(false); setSelected(record);
-    setForm({ amount: "", asset: "USDC", customer: "", email: "", description: "", expiry: "" }); setError("");
+    if (form.asset === "XLM" && form.assetIssuer.trim()) {
+      setError("Native XLM does not use an issuer address.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch("/api/merchant/payment-links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount,
+          assetCode: form.asset,
+          ...(form.asset === "XLM" ? {} : { assetIssuer: form.assetIssuer.trim() }),
+          description: form.description.trim(),
+          ...(form.expiry ? { expiresAt: new Date(form.expiry).toISOString() } : {}),
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload?.message || "Unable to create payment link.");
+      const record = toLinkRecord(payload.paymentLink);
+      setLinks((current) => [record, ...current]);
+      setCreating(false);
+      setSelected(record);
+      setForm({ amount: "", asset: "USDC", assetIssuer: "", description: "", expiry: "" });
+      setNotice("Payment link created and saved to your merchant account.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to create payment link.");
+    } finally {
+      setSaving(false);
+    }
   }
+
   return <section className="section-stack payment-links-workspace">
     <div className="section-intro"><div><span className="eyebrow">LINK MANAGEMENT</span><h2>Your payment links</h2><p>Create and share payment requests with customers.</p></div>
-      <div className="section-actions"><span className="plain-count">{links.length} sample links</span><button className="primary-button create-link-button" onClick={() => { setCreating(true); setError(""); }}>＋ Create payment link</button></div>
+      <div className="section-actions"><span className="plain-count">{links.length} links</span><button className="primary-button create-link-button" onClick={() => { setCreating(true); setError(""); setNotice(""); }}>＋ Create payment link</button></div>
     </div>
     <div className="link-summary-grid">
       <div className="link-summary"><span>All links</span><strong>{links.length}</strong></div>
       <div className="link-summary"><span>Pending</span><strong>{links.filter((l) => l.status === "Pending").length}</strong></div>
       <div className="link-summary"><span>Paid</span><strong>{links.filter((l) => l.status === "Paid").length}</strong></div>
     </div>
+    {notice && <p className="checkout-notice" role="status">{notice}</p>}
+    {error && !creating && <p className="link-form-error" role="alert">{error}</p>}
     <div className="panel section-table-panel">
-      <div className="panel-heading"><div><span className="eyebrow">PAYMENT REQUESTS</span><h2>All payment links</h2></div></div>
-      <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search links, customers or references..." aria-label="Search payment links" /></label>
+      <div className="panel-heading"><div><span className="eyebrow">PAYMENT REQUESTS</span><h2>All payment links</h2></div><button className="subtle-button" onClick={() => void loadLinks()} disabled={loading}>{loading ? "Refreshing…" : "Refresh"}</button></div>
+      <div className="table-toolbar"><label className="search-box"><span>⌕</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search links or references..." aria-label="Search payment links" /></label>
         <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter payment links"><option>All</option><option>Paid</option><option>Pending</option><option>Expired</option><option>Failed</option></select>
       </div>
-      <div className="table-scroll"><table><thead><tr><th>PAYMENT / CUSTOMER</th><th>AMOUNT</th><th>STATUS</th><th>CREATED</th><th>ACTIONS</th></tr></thead>
-        <tbody>{visible.length ? visible.map((link) => <tr key={link.id} className="payment-row">
-          <td><div className="customer-cell"><span className="customer-avatar">{link.customer.slice(0,1)}</span><span><strong>{link.description}</strong><small>{link.customer} · {link.id}</small></span></div></td>
+      <div className="table-scroll"><table><thead><tr><th>PAYMENT / REFERENCE</th><th>AMOUNT</th><th>STATUS</th><th>CREATED</th><th>ACTIONS</th></tr></thead>
+        <tbody>{loading ? <tr><td colSpan={5} className="empty-state">Loading merchant payment links…</td></tr> : visible.length ? visible.map((link) => <tr key={link.id} className="payment-row">
+          <td><div className="customer-cell"><span className="customer-avatar">↗</span><span><strong>{link.description}</strong><small>{link.id}</small></span></div></td>
           <td><strong className="amount-cell">{link.amount} <small>{link.asset}</small></strong></td><td><Pill status={link.status} /></td><td className="date-cell">{link.date}</td>
           <td><div className="link-row-actions"><button onClick={() => setSelected(link)}>Details</button><button onClick={() => copyLink(link)}>{copied === link.id ? "Copied" : "Copy link"}</button></div></td>
-        </tr>) : <tr><td colSpan={5} className="empty-state">No matching payment links.</td></tr>}</tbody></table></div>
-      <div className="table-footer"><span>Showing <strong>{visible.length}</strong> of {links.length} sample links</span><button onClick={() => { setSearch(""); setStatus("All"); }}>Clear filters</button></div>
+        </tr>) : <tr><td colSpan={5} className="empty-state">{error ? "Unable to load payment links." : "No payment links yet. Create your first request."}</td></tr>}</tbody></table></div>
+      <div className="table-footer"><span>Showing <strong>{visible.length}</strong> of {links.length} links</span><button onClick={() => { setSearch(""); setStatus("All"); }}>Clear filters</button></div>
     </div>
-    <p className="link-preview-disclaimer">Preview mode: links created here are stored only in this browser session. They are not saved to the merchant account and cannot collect or verify a real payment.</p>
-    {creating && <div className="link-modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setCreating(false); }}>
+    {creating && <div className="link-modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget && !saving) setCreating(false); }}>
       <section className="link-modal" role="dialog" aria-modal="true" aria-labelledby="create-link-title">
-        <div className="link-modal-heading"><div><span className="eyebrow">NEW PAYMENT REQUEST</span><h2 id="create-link-title">Create payment link</h2><p>Set the amount and details your customer will see.</p></div><button className="link-modal-close" onClick={() => setCreating(false)} aria-label="Close">×</button></div>
+        <div className="link-modal-heading"><div><span className="eyebrow">NEW PAYMENT REQUEST</span><h2 id="create-link-title">Create payment link</h2><p>Set the exact amount and Stellar asset your customer will pay.</p></div><button className="link-modal-close" onClick={() => setCreating(false)} aria-label="Close">×</button></div>
         <form onSubmit={createLink}>
-          <label className="link-field"><span>Amount <b>*</b></span><div className="amount-input-wrap"><input autoFocus required inputMode="decimal" placeholder="0.00" value={form.amount} onChange={(e) => setForm({...form, amount:e.target.value})}/><select value={form.asset} onChange={(e) => setForm({...form, asset:e.target.value})}><option>USDC</option><option>XLM</option></select></div></label>
-          <label className="link-field"><span>Payment description <b>*</b></span><input required maxLength={120} placeholder="e.g. Website development invoice" value={form.description} onChange={(e) => setForm({...form, description:e.target.value})}/></label>
-          <div className="link-form-row"><label className="link-field"><span>Customer name</span><input maxLength={80} placeholder="Customer or business" value={form.customer} onChange={(e) => setForm({...form, customer:e.target.value})}/></label>
-            <label className="link-field"><span>Customer email</span><input type="email" maxLength={160} placeholder="name@company.com" value={form.email} onChange={(e) => setForm({...form, email:e.target.value})}/></label></div>
+          <label className="link-field"><span>Amount <b>*</b></span><div className="amount-input-wrap"><input autoFocus required inputMode="decimal" placeholder="0.00" value={form.amount} onChange={(e) => setForm({...form, amount:e.target.value})}/><select value={form.asset} onChange={(e) => setForm({...form, asset:e.target.value, assetIssuer:e.target.value === "XLM" ? "" : form.assetIssuer})}><option>USDC</option><option>XLM</option></select></div></label>
+          {form.asset !== "XLM" && <label className="link-field"><span>Asset issuer address <b>*</b></span><input required placeholder="G… Stellar issuer public address" value={form.assetIssuer} onChange={(e) => setForm({...form, assetIssuer:e.target.value})}/></label>}
+          <label className="link-field"><span>Payment description <b>*</b></span><input required maxLength={500} placeholder="e.g. Website development invoice" value={form.description} onChange={(e) => setForm({...form, description:e.target.value})}/></label>
           <label className="link-field"><span>Expiry date and time <small>Optional</small></span><input type="datetime-local" min={new Date(Date.now()+60000).toISOString().slice(0,16)} value={form.expiry} onChange={(e) => setForm({...form, expiry:e.target.value})}/></label>
           {error && <p className="link-form-error" role="alert">{error}</p>}
-          <div className="link-modal-actions"><button type="button" className="cancel-button" onClick={() => setCreating(false)}>Cancel</button><button type="submit" className="primary-button">Generate payment link <span>→</span></button></div>
+          <div className="link-modal-actions"><button type="button" className="cancel-button" onClick={() => setCreating(false)} disabled={saving}>Cancel</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "Creating…" : "Generate payment link"} <span>→</span></button></div>
         </form>
       </section>
     </div>}
@@ -122,10 +205,9 @@ function PaymentLinksPanel() {
       <section className="link-modal link-details-modal" role="dialog" aria-modal="true" aria-labelledby="link-details-title">
         <div className="link-modal-heading"><div><span className="eyebrow">PAYMENT LINK DETAILS</span><h2 id="link-details-title">{selected.description}</h2><p>{selected.id} · {selected.date}</p></div><button className="link-modal-close" onClick={() => setSelected(null)} aria-label="Close">×</button></div>
         <div className="link-detail-amount">{selected.amount} <small>{selected.asset}</small><Pill status={selected.status}/></div>
-        <div className="link-detail-grid"><div><span>Customer</span><strong>{selected.customer}</strong></div><div><span>Email</span><strong>{selected.email || "Not provided"}</strong></div><div><span>Expires</span><strong>{selected.expires}</strong></div></div>
+        <div className="link-detail-grid"><div><span>Network</span><strong>{selected.network}</strong></div><div><span>Expires</span><strong>{selected.expires}</strong></div><div><span>Destination</span><strong>{selected.merchantAddress.slice(0, 8)}…{selected.merchantAddress.slice(-6)}</strong></div><div><span>Transaction</span><strong>{selected.transactionHash ? selected.transactionHash.slice(0, 12) + "…" : "Not paid"}</strong></div></div>
         <label className="link-field"><span>Hosted payment URL</span><input readOnly value={selected.url} onFocus={(e) => e.currentTarget.select()}/></label>
         <div className="link-modal-actions"><button className="cancel-button" onClick={() => setSelected(null)}>Close</button><button className="primary-button" onClick={() => copyLink(selected)}>{copied === selected.id ? "Copied" : "Copy payment link"} <span>↗</span></button></div>
-        <p className="link-preview-disclaimer">This is a local preview link. The hosted checkout is still a static preview and is not connected to payment creation or settlement.</p>
       </section>
     </div>}
   </section>;
@@ -172,7 +254,7 @@ export default function DashboardApp() {
         <div className="topbar-actions"><span className="environment-pill"><i /> Stellar Testnet</span></div>
       </header>
       <div className="content-wrap">
-        <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : active === "Transactions" ? "Explore payment records and verification details." : active === "Escrow" ? "Understand programmable fund control on Soroban." : "Connect your product to Stellar Commerce infrastructure."}</p><span className="sample-note">Illustrative sample data · Not live transactions</span></div></div>
+        <div className="page-heading"><div><div className="eyebrow">STELLAR COMMERCE</div><h1>{heading}</h1><p>{active === "Overview" ? "Your merchant payment activity at a glance." : active === "Payment links" ? "Manage payment requests for your customers." : active === "Transactions" ? "Explore payment records and verification details." : active === "Escrow" ? "Understand programmable fund control on Soroban." : "Connect your product to Stellar Commerce infrastructure."}</p>{active !== "Payment links" && <span className="sample-note">Illustrative sample data · Not live transactions</span>}</div></div>
 
         {active === "Overview" && <InfrastructureScene />}
 
