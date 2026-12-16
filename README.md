@@ -26,6 +26,10 @@ The merchant dashboard uses a single configured merchant API key and dashboard l
 
 Set NEXT_PUBLIC_API_BASE_URL in Vercel to the deployed backend's public API origin plus /api/v1. Only public API URLs belong in NEXT_PUBLIC_* variables. Merchant API keys, database credentials and wallet secrets must never be exposed to browser code.
 
+## Testnet integration
+
+Follow [the Testnet integration checklist](docs/testnet-integration-checklist.md) to configure the backend and frontend, provision a merchant, and manually verify a payment using a funded Stellar Testnet wallet.
+
 ## Validation
 
 Run npm run typecheck and npm run build. Before production, add browser-level tests for dashboard login and payment-link creation, exercise wallet approval and decline on Stellar Testnet, and add multi-user merchant account management.
